@@ -127,7 +127,8 @@ for (size_t count = zule_trace_read(events, 32U); count != 0U;
 The ring keeps the newest events: once full, each event overwrites the oldest,
 and `info.dropped` counts what was lost that way, since a trace with silent
 holes is worse than none. `ZULE_CONFIG_TRACE_EVENTS` sets how many events it
-holds, a power of two, each eight bytes of static storage.
+holds, at least two, each eight bytes of static storage, so the ring can be
+sized to the memory there is rather than to the next power of two.
 
 ### Freezing
 

@@ -51,11 +51,9 @@
 #error "ZULE_CONFIG_TRACE_FREEZE_ON_FAULT must be 0 or 1"
 #endif
 
-/* The ring wraps by masking, so its capacity is a power of two, and holding one
- * event would leave nothing of a run to read. */
-#if ZULE_CONFIG_MODULE_TRACE && (ZULE_CONFIG_TRACE_EVENTS < 2 ||                                   \
-                                 (ZULE_CONFIG_TRACE_EVENTS & (ZULE_CONFIG_TRACE_EVENTS - 1)) != 0)
-#error "ZULE_CONFIG_TRACE_EVENTS must be a power of two of at least two"
+/* Holding one event would leave nothing of a run to read. */
+#if ZULE_CONFIG_MODULE_TRACE && ZULE_CONFIG_TRACE_EVENTS < 2
+#error "ZULE_CONFIG_TRACE_EVENTS must be at least two"
 #endif
 
 /* 1 when any module is enabled; the core then calls zule_modules_init(). */

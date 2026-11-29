@@ -12,8 +12,9 @@
 #include "zule_trace.h"
 
 /* The trace module. Built twice: with the default events and a ring of 8, and
- * with every event and a ring of 4, which is small enough to wrap within a
- * cycle. ZULE_CONFIG_TRACE_EVENTS tells the two apart. */
+ * with every event and a ring of 5, which is small enough to wrap within a
+ * cycle and is not a power of two. ZULE_CONFIG_TRACE_EVENTS tells the two
+ * apart. */
 
 #define RING ((size_t)ZULE_CONFIG_TRACE_EVENTS)
 #define EVERY_EVENT (ZULE_CONFIG_TRACE_TICK_START && ZULE_CONFIG_TRACE_TICK_END)

@@ -13,21 +13,20 @@
  * clearing, and reading what the trace is do take one, because they must not
  * overlap a push: after zule_trace_freeze() returns, no push is in flight.
  *
- * Pushed and read are counts of events, not indexes, so the number held is their
- * difference and the ring needs no spare entry. They wrap every 2^32 events,
- * together, so the difference stays right. */
+ * Where to write and where to read are indexes, with the number held beside
+ * them, and each index wraps by comparing rather than by a remainder, which no
+ * divide instruction would serve on the tick path. The capacity is then any
+ * number of events, rather than a power of two. */
 static zule_trace_event_t ring[ZULE_CONFIG_TRACE_EVENTS];
-static uint32_t pushed;
-static uint32_t read_out;
+static uint32_t write_at;
+static uint32_t read_at;
+static uint32_t held;
 static uint32_t dropped;
 static bool frozen;
 /* The slot length of the run the events belong to. */
 static uint32_t traced_slot_us;
 
 #define ZULE_TRACE_CAPACITY ((uint32_t)ZULE_CONFIG_TRACE_EVENTS)
-/* The capacity is a power of two, checked where the settings are applied, so a
- * count wraps to an index by masking rather than by division. */
-#define ZULE_TRACE_MASK (ZULE_TRACE_CAPACITY - 1U)
 
 /* Each setting is 0 or 1, so shifting it by its kind sets the bit or nothing. */
 #define ZULE_TRACE_KINDS                                                                           \
@@ -47,20 +46,28 @@ static uint32_t traced_slot_us;
 /* Record one event, overwriting the oldest when the ring is full and counting it
  * as dropped. The caller's task ID and detail are within the fields that hold
  * them, which init checked against the schedules. */
+static uint32_t next(uint32_t index) {
+    const uint32_t advanced = index + 1U;
+    return (advanced == ZULE_TRACE_CAPACITY) ? 0U : advanced;
+}
+
 static void push(zule_trace_kind_t kind, uint32_t time_counts, uint32_t task_id, uint32_t detail) {
     if (!frozen) {
-        if ((pushed - read_out) == ZULE_TRACE_CAPACITY) {
-            ++read_out;
-            ++dropped;
-        }
         const zule_trace_event_t event = {
             .time_counts = time_counts,
             .kind = (uint8_t)kind,
             .task_id = (uint8_t)task_id,
             .detail = (uint16_t)detail,
         };
-        ring[pushed & ZULE_TRACE_MASK] = event;
-        ++pushed;
+        ring[write_at] = event;
+        write_at = next(write_at);
+        if (held == ZULE_TRACE_CAPACITY) {
+            /* The event overwrote the oldest, which is now lost. */
+            read_at = next(read_at);
+            ++dropped;
+        } else {
+            ++held;
+        }
     }
 }
 
@@ -89,8 +96,9 @@ zule_result_t zule_trace_init(const zule_schedule_definition_t *definition) {
         /* A frozen trace is the previous run's, kept with the slot length it was
          * recorded at until it is read or reset. */
         if (!frozen) {
-            pushed = 0U;
-            read_out = 0U;
+            write_at = 0U;
+            read_at = 0U;
+            held = 0U;
             dropped = 0U;
             traced_slot_us = definition->slot_us;
         }
@@ -158,12 +166,13 @@ size_t zule_trace_read(zule_trace_event_t *events, size_t capacity) {
     /* Only a frozen trace is read, so this needs no critical section: nothing
      * pushes, and the count of events read is this function's own. */
     if (frozen) {
-        while ((copied < capacity) && (pushed != read_out)) {
-            events[copied] = ring[read_out & ZULE_TRACE_MASK];
-            ++read_out;
+        while ((copied < capacity) && (held != 0U)) {
+            events[copied] = ring[read_at];
+            read_at = next(read_at);
+            --held;
             ++copied;
         }
-        if (pushed == read_out) {
+        if (held == 0U) {
             /* Nothing is left to overwrite, so recording goes on from here. */
             frozen = false;
         }
@@ -175,7 +184,7 @@ void zule_trace_info_get(zule_trace_info_t *info) {
     const uint32_t timebase_hz = zule_port_time_hz();
     const zule_port_critical_state_t state = zule_port_critical_enter();
     info->capacity = ZULE_TRACE_CAPACITY;
-    info->held = pushed - read_out;
+    info->held = held;
     info->dropped = dropped;
     info->slot_us = traced_slot_us;
     info->timebase_hz = timebase_hz;
@@ -194,8 +203,9 @@ void zule_trace_freeze(void) {
 
 void zule_trace_reset(void) {
     const zule_port_critical_state_t state = zule_port_critical_enter();
-    pushed = 0U;
-    read_out = 0U;
+    write_at = 0U;
+    read_at = 0U;
+    held = 0U;
     dropped = 0U;
     frozen = false;
     zule_port_critical_exit(state);

@@ -24,8 +24,8 @@
 #define ZULE_CONFIG_MODULE_TRACE 0
 #endif
 
-/* Events the ring holds at once, a power of two of at least two, each eight
- * bytes of static storage. */
+/* Events the ring holds at once, at least two, each eight bytes of static
+ * storage. */
 #ifndef ZULE_CONFIG_TRACE_EVENTS
 #define ZULE_CONFIG_TRACE_EVENTS 256
 #endif
