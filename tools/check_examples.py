@@ -24,22 +24,13 @@ ROOT = Path(__file__).resolve().parents[1]
 # QEMU's exception number for SysTick, which delivers the tick on Cortex-M.
 TICK_EXCEPTION = re.compile(r"exception 15")
 
-MODES_LINES = (
-    "mode_manager: startup complete, switching to operational",
-    "sense",
-    "control",
-    "mode_manager: work done, switching to shutdown",
-    "safe_state: outputs safe, stopping the scheduler",
-    "Zule modes: the scheduler stopped as requested",
-)
-
 
 @dataclass(frozen=True)
 class Check:
-    """One example on one target, and what it has to do."""
+    """One example, and what it has to do on the targets listed."""
 
     example: str
-    target: str
+    targets: tuple[str, ...]
     seconds: float
     # Whether the example stops itself, rather than running until it is stopped.
     stops: bool = False
@@ -54,24 +45,38 @@ class Check:
 
 CHECKS = (
     # The minimal example has no timing-sensitive checks, so it is the stable
-    # smoke test; on the target it prints nothing, so its ticks are counted.
-    Check("minimal", "posix", seconds=2.0),
-    Check("minimal", "qemu-mps2-an385", seconds=2.0, ticks=50),
+    # smoke test. It prints nothing, so on the target its ticks are counted
+    # instead, which tells a running scheduler from a stuck program.
+    Check("minimal", ("posix",), seconds=2.0),
+    Check("minimal", ("qemu-mps2-an385",), seconds=2.0, ticks=50),
     # The showcase prints every task's name. In QEMU, with -icount and
-    # sleep=off, every tick is exactly on time, so its report says so.
-    Check("showcase", "posix", seconds=2.0, lines=("sense", "control", "output")),
+    # sleep=off, every tick is exactly on time, so its report says so; on a
+    # loaded host it says whatever the host did, so only the names are checked.
+    Check("showcase", ("posix",), seconds=2.0, lines=("sense", "control", "output")),
     Check(
         "showcase",
-        "qemu-mps2-an385",
+        ("qemu-mps2-an385",),
         seconds=2.0,
         lines=("sense", "control", "output"),
         contains=("Tick timing: worst late 0 us, worst early 0 us",),
     ),
     # The modes example switches from the startup schedule, which has no window
-    # for sense, before sense first runs, then shuts itself down. Its time is a
-    # guard against a hang, not how long it runs.
-    Check("modes", "posix", seconds=20.0, stops=True, lines=MODES_LINES),
-    Check("modes", "qemu-mps2-an385", seconds=20.0, stops=True, lines=MODES_LINES),
+    # for sense, before sense first runs, then shuts itself down, the same way
+    # on both targets. Its time is a guard against a hang, not how long it runs.
+    Check(
+        "modes",
+        ("posix", "qemu-mps2-an385"),
+        seconds=20.0,
+        stops=True,
+        lines=(
+            "mode_manager: startup complete, switching to operational",
+            "sense",
+            "control",
+            "mode_manager: work done, switching to shutdown",
+            "safe_state: outputs safe, stopping the scheduler",
+            "Zule modes: the scheduler stopped as requested",
+        ),
+    ),
 )
 
 
@@ -85,26 +90,26 @@ class Outcome:
     problems: list[str] = field(default_factory=list)
 
 
-def binary(check: Check) -> Path:
+def binary(example: str, target: str) -> Path:
     """Return the example's program, which its preset builds under build/."""
-    return ROOT / "build" / "examples" / check.example / check.target / f"zule_{check.example}"
+    return ROOT / "build" / "examples" / example / target / f"zule_{example}"
 
 
-def build(check: Check) -> bool:
-    """Configure and build the example for its target, regenerating its schedule."""
-    directory = ROOT / "examples" / check.example
-    for command in (["cmake", "--preset", check.target], ["cmake", "--build", "--preset", check.target]):
+def build(example: str, target: str) -> bool:
+    """Configure and build the example for a target, regenerating its schedule."""
+    directory = ROOT / "examples" / example
+    for command in (["cmake", "--preset", target], ["cmake", "--build", "--preset", target]):
         print(f"\n$ cd {directory} && {' '.join(command)}", flush=True)
         if subprocess.run(command, cwd=directory, check=False).returncode != 0:
             return False
     return True
 
 
-def command(check: Check, interrupt_log: Path | None) -> list[str]:
+def command(example: str, target: str, interrupt_log: Path | None) -> list[str]:
     """Return the command that runs the example, in QEMU for a target build."""
-    if check.target == "posix":
-        return [str(binary(check))]
-    machine = check.target.removeprefix("qemu-")
+    if target == "posix":
+        return [str(binary(example, target))]
+    machine = target.removeprefix("qemu-")
     arguments = [
         "qemu-system-arm",
         "--machine",
@@ -121,10 +126,10 @@ def command(check: Check, interrupt_log: Path | None) -> list[str]:
     ]
     if interrupt_log is not None:
         arguments += ["-d", "int", "-D", str(interrupt_log)]
-    return arguments + ["-kernel", str(binary(check))]
+    return arguments + ["-kernel", str(binary(example, target))]
 
 
-def execute(check: Check, interrupt_log: Path | None) -> Outcome:
+def execute(check: Check, target: str, interrupt_log: Path | None) -> Outcome:
     """Run the example for its time, and say how it ended.
 
     An example that stops itself is waited for; one that runs until stopped is
@@ -134,9 +139,12 @@ def execute(check: Check, interrupt_log: Path | None) -> Outcome:
     started = time.monotonic()
     # QEMU reports its own troubles on standard error, so a target run keeps
     # both streams together; on the host, standard error is the fault report.
-    errors = subprocess.STDOUT if check.target != "posix" else subprocess.PIPE
+    errors = subprocess.STDOUT if target != "posix" else subprocess.PIPE
     process = subprocess.Popen(
-        command(check, interrupt_log), stdout=subprocess.PIPE, stderr=errors, text=True
+        command(check.example, target, interrupt_log),
+        stdout=subprocess.PIPE,
+        stderr=errors,
+        text=True,
     )
     try:
         output, host_errors = process.communicate(timeout=check.seconds)
@@ -208,9 +216,9 @@ def excerpt(output: str, limit: int = 30) -> str:
     return "\n".join(f"  | {line}" for line in shown)
 
 
-def report(check: Check, outcome: Outcome) -> bool:
+def report(check: Check, target: str, outcome: Outcome) -> bool:
     """Print what the run did, and whether it was what the example promises."""
-    name = f"{check.example} on {check.target}"
+    name = f"{check.example} on {target}"
     if outcome.problems:
         print(f"\n{name}: FAIL")
         for problem in outcome.problems:
@@ -231,38 +239,45 @@ def main() -> int:
     parser.add_argument("--list", action="store_true", help="list the checks, and stop")
     args = parser.parse_args()
 
-    selected = [
-        check
-        for check in CHECKS
-        if (not args.example or check.example in args.example)
-        and (not args.target or check.target in args.target)
-    ]
+    examples = {check.example for check in CHECKS}
+    targets = {target for check in CHECKS for target in check.targets}
     for name in args.example:
-        if not any(check.example == name for check in CHECKS):
+        if name not in examples:
             parser.error(f"no checks for example {name}")
     for name in args.target:
-        if not any(check.target == name for check in CHECKS):
+        if name not in targets:
             parser.error(f"no checks for target {name}")
+    selected = [
+        (check, target)
+        for check in CHECKS
+        for target in check.targets
+        if (not args.example or check.example in args.example)
+        and (not args.target or target in args.target)
+    ]
+
     if args.list:
-        for check in selected:
-            print(f"{check.example} on {check.target}: {'stops itself' if check.stops else 'keeps running'}")
+        for check, target in selected:
+            ending = "stops itself" if check.stops else "keeps running"
+            print(f"{check.example} on {target}: {ending}")
         return 0
 
     passed = True
     with tempfile.TemporaryDirectory() as directory:
-        for check in selected:
-            if not args.no_build and not build(check):
-                print(f"\n{check.example} on {check.target}: FAIL\n  the build failed")
+        for check, target in selected:
+            name = f"{check.example} on {target}"
+            if not args.no_build and not build(check.example, target):
+                print(f"\n{name}: FAIL\n  the build failed")
                 passed = False
                 continue
-            if not binary(check).is_file():
-                print(f"\n{check.example} on {check.target}: FAIL\n  {binary(check)} is not built")
+            program = binary(check.example, target)
+            if not program.is_file():
+                print(f"\n{name}: FAIL\n  {program} is not built")
                 passed = False
                 continue
-            interrupt_log = Path(directory) / f"{check.example}-{check.target}.log" if check.ticks else None
-            outcome = execute(check, interrupt_log)
+            interrupt_log = Path(directory) / f"{check.example}-{target}.log" if check.ticks else None
+            outcome = execute(check, target, interrupt_log)
             check_output(check, outcome, interrupt_log)
-            passed &= report(check, outcome)
+            passed &= report(check, target, outcome)
     return 0 if passed else 1
 
 
