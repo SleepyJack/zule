@@ -125,8 +125,8 @@ for (size_t count = zule_trace_read(events, 32U); count != 0U;
 ```
 
 The ring keeps the newest events: once full, each event overwrites the oldest,
-and `info.dropped` counts what was lost that way, since a trace with silent
-holes is worse than none. `ZULE_CONFIG_TRACE_EVENTS` sets how many events it
+so `info.held` equal to `info.capacity` says the trace is the tail of its run
+rather than the whole of it. `ZULE_CONFIG_TRACE_EVENTS` sets how many events it
 holds, each eight bytes of static storage, so the ring can be sized to the
 memory there is rather than to the next power of two. How many events a trace
 needs depends on the schedule: the default of 256 is a few dozen cycles of a
@@ -173,10 +173,21 @@ end report twice a tick, so they are off unless the ticks themselves are what
 is being traced.
 
 An event is eight bytes: a timestamp, the kind, the task, and one `detail`
-field, which carries the window index, the slot, the schedule ID, or the fault
-reason, depending on the kind. Those fields are narrow, so initialization returns
-`ZULE_RESULT_INVALID_CONFIG` for a schedule set with more than 256 tasks, or
-with a window index, slot, or schedule ID above 65535.
+field. The task is the task the event is about, or `ZULE_TRACE_NO_TASK` for a
+kind that has none, and `detail` is **the window index whenever the event has a
+task**; otherwise it is what that event is about — the slot for a tick start,
+the schedule ID for a switch, the `zule_result_t` reason for a fault, and
+nothing for a tick end.
+
+A fault therefore names no task, though the scheduler knows which one faulted:
+the release or start before it names the task, and the
+[fault handler](application.md#fault-handler) reports it in full, so the field
+says what only the trace can.
+
+Those fields are narrow, so initialization returns
+`ZULE_RESULT_INVALID_CONFIG` for a schedule set with more than 255 tasks — one
+ID is spent on `ZULE_TRACE_NO_TASK` — or with a window index, slot, or schedule
+ID above 65535.
 
 Timestamps are timebase counts, as the hooks report them, and wrap every 2^32
 counts, so a decoder works in differences. The cycle and slot of an event are

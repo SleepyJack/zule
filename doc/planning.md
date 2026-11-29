@@ -84,7 +84,10 @@ fault, which an application reads back and a host decodes. What is left:
 
 - **Streaming.** A setting for what a full ring does: keep the newest events, as
   it does now, or keep the oldest and drop new ones, which never tears a record
-  and so can be read while the trace runs. Reading a rolling trace needs it
+  and so can be read while the trace runs. A stream also wants a count of the
+  events it lost, which says the consumer fell behind and the trace has holes in
+  what is being read; a rolling trace drops events as a matter of course, so it
+  reports only that it holds a tail. Reading a rolling trace needs it
   frozen, because the producer would otherwise reclaim slots the reader holds;
   dropping instead removes that, which is what makes a stream drainable from a
   task. The setting defaults to the rolling buffer, so adding it changes nothing

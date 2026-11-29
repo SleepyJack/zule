@@ -28,7 +28,8 @@
 #define ZULE_HOOK_FAULT_USED (ZULE_MODULES_HOOK_FAULT)
 #define ZULE_HOOKS_USED                                                                            \
     (ZULE_HOOK_TICK_START_USED || ZULE_HOOK_TICK_END_USED || ZULE_HOOK_TICK_TASK_RELEASE_USED ||   \
-     ZULE_HOOK_TICK_SCHEDULE_SWITCH_USED || ZULE_HOOK_TASK_START_USED || ZULE_HOOK_TASK_END_USED)
+     ZULE_HOOK_TICK_SCHEDULE_SWITCH_USED || ZULE_HOOK_TASK_START_USED ||                           \
+     ZULE_HOOK_TASK_END_USED || ZULE_HOOK_FAULT_USED)
 
 /* The scheduler reads the time for tick start itself, so the tick check can share
  * the same read. It calls this wrapper only when ZULE_HOOK_TICK_START_USED, so

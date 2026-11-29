@@ -41,7 +41,7 @@ void zule_task_check(void) {
 #if ZULE_CONFIG_MODULE_TRACE
     zule_trace_info_t trace;
     zule_trace_info_get(&trace);
-    sink = trace.held + trace.dropped;
+    sink = trace.held + trace.capacity;
     zule_trace_freeze();
     zule_trace_event_t event;
     if (zule_trace_read(&event, 1U) != 0U) {

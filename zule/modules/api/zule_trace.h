@@ -39,19 +39,28 @@ typedef enum {
     ZULE_TRACE_FAULT,
 } zule_trace_kind_t;
 
+/* An event's task_id when the event has no task of its own. Task IDs are task
+ * indexes, so one is spent on this and a traced schedule names at most 255
+ * tasks, which initialization checks. */
+#define ZULE_TRACE_NO_TASK 255U
+
 /* One event, eight bytes. Timestamps are timebase counts, as the hooks report
  * them: they wrap every 2^32 counts, so a decoder works in differences. */
 typedef struct {
     uint32_t time_counts;
     /* A zule_trace_kind_t. */
     uint8_t kind;
-    /* The event's task, as in zule_task_ids.h: the released, started, or ended
-     * task, the faulting task, and zero for an event that has no task. */
+    /* The task the event is about, as in zule_task_ids.h: the task released,
+     * started, or ended. ZULE_TRACE_NO_TASK for every other kind. */
     uint8_t task_id;
-    /* What the kind needs besides its task: the window index for a release,
-     * start, or end; the slot for a tick start; the schedule ID for a
-     * switch, as in zule_schedule_ids.h; and the zule_result_t reason for a
-     * fault. Zero where the kind has nothing more to report. */
+    /* The window index, as in the schedule, whenever the event has a task;
+     * otherwise what the event is about: the slot for a tick start, the
+     * schedule ID for a switch, as in zule_schedule_ids.h, the zule_result_t
+     * reason for a fault, and nothing for a tick end.
+     *
+     * A fault names no task, though the scheduler knows which one faulted: the
+     * release or start before it names the task, and the fault handler reports
+     * it in full, so the field says what only this event can. */
     uint16_t detail;
 } zule_trace_event_t;
 
@@ -61,10 +70,11 @@ typedef struct {
 typedef struct {
     /* Events the ring holds at once, from ZULE_CONFIG_TRACE_EVENTS. */
     uint32_t capacity;
-    /* Events recorded and not yet read. */
+    /* Events the ring holds now, which is what reading a frozen trace copies.
+     * It never passes the capacity: a full ring overwrites its oldest event,
+     * which is then lost rather than waiting. So held equal to the capacity
+     * says the trace is the tail of its run, not the whole of it. */
     uint32_t held;
-    /* Events lost to a full ring since the trace was last cleared. */
-    uint32_t dropped;
     /* The slot length of the run being traced, and the timebase frequency, for
      * placing events in slots and converting counts to time. */
     uint32_t slot_us;
@@ -96,8 +106,8 @@ void zule_trace_info_get(zule_trace_info_t *info);
  * already frozen stays as it is. Same calling rules as zule_trace_read(). */
 void zule_trace_freeze(void);
 
-/* Discard the events held, with the dropped count, and record again. Same
- * calling rules as zule_trace_read(). */
+/* Discard the events held and record again. Same calling rules as
+ * zule_trace_read(). */
 void zule_trace_reset(void);
 
 #endif

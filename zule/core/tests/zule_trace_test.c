@@ -90,7 +90,7 @@ int main(void) {
     start_run();
     zule_trace_info_t state = info();
     assert(state.capacity == (uint32_t)RING);
-    assert(state.held == 0U && state.dropped == 0U && !state.frozen);
+    assert(state.held == 0U && !state.frozen);
     assert(state.slot_us == definition.slot_us);
     assert(state.timebase_hz == zule_test_port_control.time_hz);
     assert((state.kinds & (1U << ZULE_TRACE_TASK_START)) != 0U);
@@ -140,6 +140,19 @@ int main(void) {
     ++at;
     assert(events[at].kind == ZULE_TRACE_TASK_END && events[at].task_id == 0U);
 #endif
+    /* A task in a record always means the window it ran in; the kinds without
+     * one say so, rather than looking like task zero. */
+    for (size_t index = 0U; index < count; ++index) {
+        const bool has_task = (events[index].kind == ZULE_TRACE_TICK_TASK_RELEASE) ||
+                              (events[index].kind == ZULE_TRACE_TASK_START) ||
+                              (events[index].kind == ZULE_TRACE_TASK_END);
+        if (has_task) {
+            assert(events[index].task_id < 2U);
+            assert(events[index].detail < 2U);
+        } else {
+            assert(events[index].task_id == ZULE_TRACE_NO_TASK);
+        }
+    }
     /* Timestamps are the hooks' own, so they do not go backwards. */
     for (size_t index = 1U; index < count; ++index) {
         assert((events[index].time_counts - events[0].time_counts) >=
@@ -162,21 +175,23 @@ int main(void) {
     assert(zule_trace_read(events, 1U) == 0U);
     assert(!info().frozen);
 
-    /* A full ring keeps the newest events and counts those it loses, which is
-     * everything a second cycle pushed out. */
-    start_run();
-    slots(4U);
-    state = info();
-    /* What a cycle pushed, which a small ring has already partly lost. */
-    const size_t per_cycle = (size_t)state.held + (size_t)state.dropped;
-    assert((2U * per_cycle) > RING);
+    /* A full ring keeps the newest events and loses the oldest, so it holds the
+     * end of the run rather than its start. */
     start_run();
     slots(4U);
     slots(4U);
     state = info();
     assert(state.held == (uint32_t)RING);
-    assert(state.dropped == (uint32_t)((2U * per_cycle) - RING));
-    assert(drain(events, 64U) == RING);
+    count = drain(events, 64U);
+    assert(count == RING);
+    /* The run began with a release of the first window; what is held does not,
+     * so the beginning was overwritten rather than kept. */
+    assert(!((events[0].kind == ZULE_TRACE_TICK_TASK_RELEASE) && (events[0].task_id == 0U) &&
+             (events[0].detail == 0U)));
+    /* The newest event is what a cycle finishes with: its last task returning,
+     * or the tick that retired the window when ticks are traced too. */
+    assert((events[count - 1U].kind == ZULE_TRACE_TASK_END) ||
+           (events[count - 1U].kind == ZULE_TRACE_TICK_END));
 
     /* A fault is recorded and stops recording, so the lead-up is kept. */
     start_run();
@@ -189,8 +204,18 @@ int main(void) {
     count = zule_trace_read(events, 64U);
     assert(count == (size_t)state.held);
     assert(events[count - 1U].kind == ZULE_TRACE_FAULT);
-    assert(events[count - 1U].task_id == 1U);
     assert(events[count - 1U].detail == (uint16_t)ZULE_RESULT_EXECUTION_OVERRUN);
+    assert(events[count - 1U].task_id == ZULE_TRACE_NO_TASK);
+#if ZULE_CONFIG_TRACE_EVENTS >= 8
+    /* A fault names no task, and does not need to: the last event that names
+     * one is the task that was running when the tick found the fault. The small
+     * ring may have overwritten that event, so this is checked on the larger. */
+    size_t named = count - 1U;
+    while ((named > 0U) && (events[named].task_id == ZULE_TRACE_NO_TASK)) {
+        --named;
+    }
+    assert(events[named].task_id == 1U);
+#endif
 
     /* A run keeps a frozen trace, and clears one that is still recording. */
     start_run();
@@ -208,7 +233,7 @@ int main(void) {
     slots(2U);
     assert(info().held > 0U);
     start_run();
-    assert(info().held == 0U && info().dropped == 0U);
+    assert(info().held == 0U);
 
     /* A record names a task in one byte and a window, slot, or schedule in two,
      * so init refuses schedules that hold more. */
