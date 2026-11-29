@@ -70,54 +70,34 @@ tools and configurations.
 
 ## Hooks and modules
 
-- Add a fault event, for modules only, with the [trace module](#trace-module),
-  which freezes on it. The application already receives faults through its fault
-  handler, so there is no user fault hook.
 - Add idle start and end events only when a consumer needs them, since they
   fire on every dispatch loop iteration.
+- Add zule_timebase_get(), reading the timebase in the counts and clock that
+  hook timestamps use. An application has no way to read that clock: the only
+  timestamps it sees are the ones hooks hand it, so it cannot place its own
+  logging against them, or time anything itself between hook events.
 
 ## Trace module
 
-A module that records hook events in a ring buffer, read back through an API,
-for two uses: a fault trace, kept rolling and read once the run has stopped, and
-a stream, drained periodically by a task. One ring serves both, and the
-configuration says which.
+The [trace](modules.md#trace) records the events of a run in a ring, frozen by a
+fault, which an application reads back and a host decodes. What is left:
 
-- Events are fixed-size records pushed by the hook entry points. Hooks never run
-  concurrently with each other or with the tick, so the ring has one logical
-  producer and one consumer, and a push needs no critical section. A
-  power-of-two capacity makes the wrap a mask, so no division runs on the tick
-  path, and the storage is static, sized by the capacity setting. Initialization
-  rejects a capacity that is not a power of two of at least two events, and the
-  module needs the timebase.
-- One setting per hook decides what enters the buffer, as the user hook settings
-  do, so an event nothing records compiles the hook point out of the core
-  instead of being tested on every tick. On by default: task release, task
-  start, task end, schedule switch, and the [fault event](#hooks-and-modules).
-  Off by default: tick start and tick end, which are two events per tick and the
-  bulk of the volume.
-- Keep the record narrow: a timestamp, the kind, a task ID, and one detail field
-  carrying the window index, slot, or schedule ID. The slot and cycle of an
-  event are then reconstructed on the host from timestamps, which needs an
-  anchor at a known slot: task release fires at a window's start slot, which is
-  why it is on by default and why a timeline does not need tick start.
-- Count what was lost, and make the count readable. A trace with silent holes is
-  worse than no trace.
-- Overwriting the oldest event while a consumer reads is the one combination
-  that cannot work: the producer would reclaim slots the consumer holds, and a
-  record could be read half-overwritten. So the rolling buffer is read once the
-  run has stopped, when ticks are quiescent, and the streaming mode drops new
-  events when full instead, which never tears a record.
-- Freeze the rolling buffer on the fault event, so that the ticks after a fault,
-  which still run, do not overwrite the lead-up the trace was kept for.
-- Read in batches, so a consumer serializes a block at a time, and report what a
-  decoder cannot know: the events enabled, the capacity, the slot length, the
-  timebase frequency, the dropped count, and whether the trace is frozen.
-- Offload through a debugger or the application, and decode on the host, where
-  the schedule JSON supplies task names, budgets, and window boundaries. Keep
-  encoding on the target to packing records into bytes, since formatting there
-  costs code space and tick time for no benefit. Timestamps wrap in 32 bits, so
-  the host works in deltas.
+- **Streaming.** A setting for what a full ring does: keep the newest events, as
+  it does now, or keep the oldest and drop new ones, which never tears a record
+  and so can be read while the trace runs. Reading a rolling trace needs it
+  frozen, because the producer would otherwise reclaim slots the reader holds;
+  dropping instead removes that, which is what makes a stream drainable from a
+  task. The setting defaults to the rolling buffer, so adding it changes nothing
+  for a fault trace.
+- **Run start and end events.** A run start gives a decoder a reference point
+  and the schedule a run began in; a run end carries the result, so a timeline
+  says why it stopped, which a fault event covers only for faults. Neither has a
+  consumer until a trace spans more than one run or is watched to its end, which
+  is streaming.
+- **A host decoder**, which turns the records into a timeline. The ring's
+  records are deliberately narrow: the slot and cycle of an event are
+  reconstructed from the timestamps, the slot length and timebase frequency the
+  trace reports, and the window boundaries in the schedule JSON.
 - Write the decoded trace in a format an existing viewer opens, rather than
   building a viewer. Chrome's trace event JSON, which Perfetto's web UI reads,
   draws each task as a labelled span on its own track and is a few lines to
@@ -129,11 +109,9 @@ configuration says which.
 - Consider sharing a timeline renderer with the
   [schedule editor](../zule/tools/schedule/README.md#editing), showing planned
   and actual timing together.
-- Start with the fault trace: it cannot be approximated another way, needs no
-  fast offload path, and is read when ticks are quiescent, which removes the
-  questions above about reading a live buffer. Streaming follows, adding the
-  drop-counting mode and the batch read from a task. The showcase can then
-  report its trace after zule_run() returns, beside the fault it already prints.
+- **Offloading.** A debugger can read the ring from memory; an application reads
+  it through the API. Neither needs anything of the target beyond packing
+  records into bytes, since formatting there costs code space and tick time.
 
 ## Task profiling and benchmarking
 

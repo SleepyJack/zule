@@ -148,26 +148,29 @@ zule_result_t zule_scheduler_init(zule_fault_handler_t on_fault, uint32_t schedu
     return result;
 }
 
-/* Latch the first fault and notify the handler; later faults are ignored. */
+/* Latch the first fault, report it to the modules, then notify the handler;
+ * later faults are ignored. The snapshot is built whether or not anything reads
+ * it, since a fault is raised once in a run. */
 static void raise_fault(zule_result_t reason) {
     if (scheduler.exec.fault == ZULE_RESULT_OK) {
         scheduler.exec.fault = reason;
-        if (scheduler.on_fault != NULL) {
-            /* Every fault is detected in a tick, while the active window identifies
-             * the faulting task. A tick timing fault can occur before any task
-             * runs, so the task comes from the window rather than the execution
-             * state. */
-            const zule_fault_info_t fault = {
-                .reason = reason,
-                .schedule_id = scheduler.schedule_id,
-                .window_index = scheduler.active_window_ind,
-                .slot = scheduler.slot,
-                .cycle_count = scheduler.cycle_count,
-                .task_id = scheduler.schedule->windows[scheduler.active_window_ind].task->id,
+        /* Every fault is detected in a tick, while the active window identifies
+         * the faulting task. A tick timing fault can occur before any task
+         * runs, so the task comes from the window rather than the execution
+         * state. */
+        const zule_fault_info_t fault = {
+            .reason = reason,
+            .schedule_id = scheduler.schedule_id,
+            .window_index = scheduler.active_window_ind,
+            .slot = scheduler.slot,
+            .cycle_count = scheduler.cycle_count,
+            .task_id = scheduler.schedule->windows[scheduler.active_window_ind].task->id,
 #if ZULE_CONFIG_TICK_CHECK
-                .tick_deviation_counts = zule_tick_deviation_signed(scheduler.tick_deviation),
+            .tick_deviation_counts = zule_tick_deviation_signed(scheduler.tick_deviation),
 #endif
-            };
+        };
+        zule_hook_fault(&fault);
+        if (scheduler.on_fault != NULL) {
             scheduler.on_fault(&fault);
         }
     }

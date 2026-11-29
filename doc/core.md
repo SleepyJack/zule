@@ -136,6 +136,9 @@ A fault halts schedule progression and prevents further task dispatch. The
 first fault remains latched until [reinitialization](#scheduler-initialisation);
 subsequent checks do not replace it or repeat notification.
 
+Enabled [modules](modules.md) are told of the fault first, which is how the
+[trace](modules.md#trace) records it and stops recording.
+
 The application can supply a [fault handler](application.md#fault-handler),
 invoked immediately in tick context. This allows the application to respond
 independently of a running task. The handler must be bounded and nonblocking,

@@ -48,4 +48,12 @@ void zule_modules_task_start(uint32_t time_counts, uint32_t task_id, size_t wind
 void zule_modules_task_end(uint32_t time_counts, uint32_t task_id, size_t window_index);
 #endif
 
+#if ZULE_MODULES_HOOK_FAULT
+/* Called in tick context when the first fault of a run is latched, before the
+ * application's fault handler, with the same snapshot the handler receives. The
+ * snapshot is valid only during the call. There is no user hook for this event:
+ * an application receives faults through its handler. */
+void zule_modules_fault(uint32_t time_counts, const zule_fault_info_t *fault);
+#endif
+
 #endif
