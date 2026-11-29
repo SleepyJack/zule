@@ -51,9 +51,10 @@
 #error "ZULE_CONFIG_TRACE_FREEZE_ON_FAULT must be 0 or 1"
 #endif
 
-/* Holding one event would leave nothing of a run to read. */
-#if ZULE_CONFIG_MODULE_TRACE && ZULE_CONFIG_TRACE_EVENTS < 2
-#error "ZULE_CONFIG_TRACE_EVENTS must be at least two"
+/* A ring of no events has no storage to write to. How many a trace needs is the
+ * application's to judge, so nothing more is required of it here. */
+#if ZULE_CONFIG_MODULE_TRACE && ZULE_CONFIG_TRACE_EVENTS < 1
+#error "ZULE_CONFIG_TRACE_EVENTS must be at least one"
 #endif
 
 /* 1 when any module is enabled; the core then calls zule_modules_init(). */
