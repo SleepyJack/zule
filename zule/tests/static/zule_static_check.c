@@ -47,6 +47,8 @@ void zule_task_check(void) {
     if (zule_trace_read(&event, 1U) != 0U) {
         sink = event.time_counts + event.task_id;
     }
+    uint8_t packet[ZULE_TRACE_PACKET_HEADER_BYTES + ZULE_TRACE_PACKET_EVENT_BYTES];
+    sink = (uint32_t)zule_trace_pack(packet, sizeof(packet), &event, 1U);
     zule_trace_reset();
 #endif
     zule_critical_enter();
