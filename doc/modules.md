@@ -193,7 +193,8 @@ Timestamps are timebase counts, as the hooks report them, and wrap every 2^32
 counts, so a decoder works in differences. The cycle and slot of an event are
 not recorded: `info` carries the slot length and the timebase frequency, and the
 schedule JSON gives the window boundaries, which is what a host decoder needs to
-place events in a cycle.
+place events in a cycle. The slot length reported is the one the events held
+were recorded at, so a frozen trace carried into another run keeps its own.
 
 ## Structure
 

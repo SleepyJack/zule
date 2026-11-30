@@ -235,6 +235,31 @@ int main(void) {
     start_run();
     assert(info().held == 0U);
 
+    /* A frozen trace carried into another run keeps the slot length its events
+     * were recorded at, and reports the new run's once they have been read.
+     * Schedules share one slot length, so this needs a second definition. */
+    static const zule_schedule_definition_t slower = {
+        .slot_us = 200U,
+        .tasks = {tasks, 2U},
+        .schedules = {&schedule, 1U},
+    };
+    start_run();
+    slots(2U);
+    zule_trace_freeze();
+    current = &slower;
+    start_run();
+    assert(info().slot_us == definition.slot_us);
+    assert(zule_trace_read(events, 64U) > 0U);
+    assert(info().slot_us == slower.slot_us);
+    /* A reset reports the run's own length too, however it was frozen. */
+    slots(2U);
+    zule_trace_freeze();
+    current = &definition;
+    start_run();
+    assert(info().slot_us == slower.slot_us);
+    zule_trace_reset();
+    assert(info().slot_us == definition.slot_us);
+
     /* A record names a task in one byte and a window, slot, or schedule in two,
      * so init refuses schedules that hold more. */
     static zule_task_t many_tasks[257];

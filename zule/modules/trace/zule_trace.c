@@ -41,11 +41,16 @@ static struct {
     bool frozen;
 } shared;
 
-/* What the trace is, which does not change while a run records it: set when the
- * run starts, before ticks, and read without excluding anything. */
+/* What the trace is, which no producer touches: set when a run starts, before
+ * ticks, and when the trace empties, so it is read without excluding anything.
+ *
+ * The slot length reported is the one the events held were recorded at, which
+ * is this run's unless a frozen trace is carrying an earlier run's events. The
+ * run's own length is kept beside it, to report once those events are gone. */
 static struct {
     uint32_t capacity;
     uint32_t slot_us;
+    uint32_t run_slot_us;
     uint32_t timebase_hz;
     uint32_t kinds;
 } fixed;
@@ -123,8 +128,9 @@ zule_result_t zule_trace_init(const zule_schedule_definition_t *definition) {
         fixed.capacity = ZULE_TRACE_CAPACITY;
         fixed.kinds = ZULE_TRACE_KINDS;
         fixed.timebase_hz = zule_port_time_hz();
-        /* A frozen trace is the previous run's, kept with the slot length it was
-         * recorded at until it is read or reset. */
+        fixed.run_slot_us = definition->slot_us;
+        /* A frozen trace holds an earlier run's events, which keep the slot
+         * length they were recorded at; this run's applies once they are gone. */
         if (!shared.frozen) {
             shared.write_at = 0U;
             shared.read_at = 0U;
@@ -205,7 +211,9 @@ size_t zule_trace_read(zule_trace_event_t *events, size_t capacity) {
             ++copied;
         }
         if (shared.held == 0U) {
-            /* Nothing is left to overwrite, so recording goes on from here. */
+            /* Nothing is left to overwrite, so recording goes on from here, and
+             * what is recorded belongs to the run that is running now. */
+            fixed.slot_us = fixed.run_slot_us;
             shared.frozen = false;
         }
     }
@@ -234,6 +242,7 @@ void zule_trace_freeze(void) {
 }
 
 void zule_trace_reset(void) {
+    fixed.slot_us = fixed.run_slot_us;
     const zule_port_critical_state_t state = zule_port_critical_enter();
     shared.write_at = 0U;
     shared.read_at = 0U;

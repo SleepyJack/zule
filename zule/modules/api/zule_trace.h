@@ -81,8 +81,10 @@ typedef struct {
      * which is then lost rather than waiting. So held equal to the capacity
      * says the trace is the tail of its run, not the whole of it. */
     uint32_t held;
-    /* The slot length of the run being traced, and the timebase frequency, for
-     * placing events in slots and converting counts to time. */
+    /* The slot length the events held were recorded at, and the timebase
+     * frequency, for placing events in slots and converting counts to time. A
+     * frozen trace carried into another run keeps the length of the run that
+     * recorded it, and reports this run's once those events have been read. */
     uint32_t slot_us;
     uint32_t timebase_hz;
     /* Bit (1u << kind) set for each zule_trace_kind_t the build records. */
