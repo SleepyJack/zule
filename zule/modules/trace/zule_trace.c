@@ -242,13 +242,16 @@ static uint32_t crc32_bytes(uint32_t crc, const uint8_t *bytes, size_t count) {
     return value;
 }
 
-/* Lay a word down in four bytes, least significant first, which is the packet's
- * order whatever the target's own is. */
-static void put_word(uint8_t *bytes, uint32_t value) {
+/* Lay a value down least significant byte first, which is the packet's order
+ * whatever the target's own is. */
+static void put_half_word(uint8_t *bytes, uint16_t value) {
     bytes[0] = (uint8_t)(value & 0xFFU);
     bytes[1] = (uint8_t)((value >> 8U) & 0xFFU);
-    bytes[2] = (uint8_t)((value >> 16U) & 0xFFU);
-    bytes[3] = (uint8_t)((value >> 24U) & 0xFFU);
+}
+
+static void put_word(uint8_t *bytes, uint32_t value) {
+    put_half_word(&bytes[0], (uint16_t)(value & 0xFFFFU));
+    put_half_word(&bytes[2], (uint16_t)((value >> 16U) & 0xFFFFU));
 }
 
 size_t zule_trace_pack(uint8_t *bytes, size_t capacity, const zule_trace_event_t *events,
@@ -275,8 +278,7 @@ size_t zule_trace_pack(uint8_t *bytes, size_t capacity, const zule_trace_event_t
             put_word(&bytes[written], events[index].time_counts);
             bytes[written + 4U] = events[index].kind;
             bytes[written + 5U] = events[index].task_id;
-            bytes[written + 6U] = (uint8_t)(events[index].detail & 0xFFU);
-            bytes[written + 7U] = (uint8_t)((events[index].detail >> 8U) & 0xFFU);
+            put_half_word(&bytes[written + 6U], events[index].detail);
             written += (size_t)ZULE_TRACE_PACKET_EVENT_BYTES;
         }
         put_word(&bytes[28], crc32_bytes(0xFFFFFFFFU, bytes, written) ^ 0xFFFFFFFFU);
