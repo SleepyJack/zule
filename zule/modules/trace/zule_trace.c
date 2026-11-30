@@ -223,12 +223,13 @@ size_t zule_trace_read(zule_trace_event_t *events, size_t capacity) {
     return copied;
 }
 
-/* The reflected CRC-32 of zule_trace_pack(), a bit at a time: a table would be
- * a kilobyte of a module whose ring is two, and a packet is built once, in
- * application context. The caller initializes and finishes with the usual
- * 0xFFFFFFFF, so this folds in bytes alone. */
-static uint32_t crc32_bytes(uint32_t crc, const uint8_t *bytes, size_t count) {
-    uint32_t value = crc;
+/* The CRC-32 of a packet: the reflected one, polynomial 0xEDB88320, begun and
+ * ended with 0xFFFFFFFF, which is what zlib computes and so what a decoder
+ * checks against. A bit at a time, since a table would be a kilobyte of a
+ * module whose ring is two, and a packet is built once, in application
+ * context. */
+static uint32_t crc32(const uint8_t *bytes, size_t count) {
+    uint32_t value = 0xFFFFFFFFU;
     for (size_t index = 0U; index < count; ++index) {
         value ^= (uint32_t)bytes[index];
         for (uint32_t bit = 0U; bit < 8U; ++bit) {
@@ -239,7 +240,7 @@ static uint32_t crc32_bytes(uint32_t crc, const uint8_t *bytes, size_t count) {
             }
         }
     }
-    return value;
+    return value ^ 0xFFFFFFFFU;
 }
 
 /* Lay a value down least significant byte first, which is the packet's order
@@ -281,7 +282,7 @@ size_t zule_trace_pack(uint8_t *bytes, size_t capacity, const zule_trace_event_t
             put_half_word(&bytes[written + 6U], events[index].detail);
             written += (size_t)ZULE_TRACE_PACKET_EVENT_BYTES;
         }
-        put_word(&bytes[28], crc32_bytes(0xFFFFFFFFU, bytes, written) ^ 0xFFFFFFFFU);
+        put_word(&bytes[28], crc32(bytes, written));
     }
     return written;
 }
