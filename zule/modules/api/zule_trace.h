@@ -128,18 +128,20 @@ void zule_trace_info_get(zule_trace_info_t *info);
  * disagree with what recorded it.
  *
  * Packets are bytes to hand to a transport; Zule neither writes nor frames
- * them. The layout, little-endian throughout, is:
+ * them. Every field is little-endian, and every field of the header is four
+ * bytes, so the header is the sync word and seven words:
  *
- *     0   'Z' 'T' 'R' 'C'   sync word, for finding a packet in a stream
- *     4   version, 1
- *     8   reserved, 0; a reader of version 1 ignores it
- *     12  events in this packet
- *     16  the slot length the events were recorded at, in microseconds
- *     20  the timebase frequency, in counts per second
- *     24  the kinds this build records, as zule_trace_info_t.kinds
- *     28  CRC-32 of the packet, as below
- *     32  the events: each a 32-bit timestamp, a kind, a task, and a 16-bit
- *         detail, in that order
+ *     offset  bytes  field
+ *     0       4      'Z' 'T' 'R' 'C', for finding a packet in a stream
+ *     4       4      version, 1
+ *     8       4      reserved, 0; a reader of version 1 ignores it
+ *     12      4      events in this packet
+ *     16      4      the slot length the events were recorded at, in us
+ *     20      4      the timebase frequency, in counts per second
+ *     24      4      the kinds this build records, as zule_trace_info_t.kinds
+ *     28      4      CRC-32 of the packet, as below
+ *     32      8      an event: a 32-bit timestamp, a kind byte, a task byte,
+ *                    and a 16-bit detail, in that order; then the next event
  *
  * The CRC is the usual reflected CRC-32, polynomial 0xEDB88320, initialized to
  * and finally exclusive-ored with 0xFFFFFFFF, over the whole packet with the
