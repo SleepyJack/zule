@@ -93,19 +93,19 @@ fault, which an application reads back and a host decodes. What is left:
   task. The setting defaults to the rolling buffer, so adding it changes nothing
   for a fault trace.
 - **Run start and end events.** A run start gives a decoder a reference point
-  and the schedule a run began in; a run end carries the result, so a timeline
-  says why it stopped, which a fault event covers only for faults. Neither has a
-  consumer until a trace spans more than one run or is watched to its end, which
-  is streaming.
-- **A host decoder**, which turns the
-  [packets](../zule/modules/api/zule_trace.h) an application exports into a
-  timeline, reading a stream of them and rejecting any whose CRC fails. The
-  records are deliberately narrow: the slot and cycle of an event are
-  reconstructed from the timestamps, the slot length and timebase frequency each
-  packet carries, and the window boundaries in the schedule JSON.
+  and the schedule a run began in, which the decoder now has to be told with
+  --started-in, since a trace names windows by index into whichever schedule was
+  active and says which only where it records a switch. A run end carries the
+  result, so a timeline says why it stopped, which a fault event covers only for
+  faults.
 - **An example of the whole path**, capturing a trace of a deliberate fault,
-  exporting it, and decoding it on the host, with CI checking the path end to
+  exporting it, and decoding it with the
+  [trace tools](../zule/tools/trace/README.md), with CI checking the path end to
   end rather than each half alone.
+- **Capturing from a transport**, so a trace streamed over a serial port arrives
+  without an application of its own to write it to a file. That is what keeps
+  the trace tools separate from the schedule tools, which every application
+  build runs: a serial dependency has no business on the build path.
 - Write the decoded trace in a format an existing viewer opens, rather than
   building a viewer. Chrome's trace event JSON, which Perfetto's web UI reads,
   draws each task as a labelled span on its own track and is a few lines to

@@ -180,7 +180,9 @@ receiver can scan for, and it ends the header with a CRC-32 — the usual
 reflected one, which `zlib.crc32()` computes — over the whole packet with the
 CRC's own bytes zero. So a mangled count or slot length is caught along with the
 events, and a packet cut short by a transport fails to match.
-`zule_trace.h` gives the layout byte by byte.
+`zule_trace.h` gives the layout byte by byte, and the
+[trace tools](../zule/tools/trace/README.md) decode what a target exports,
+against the schedule it ran.
 
 ### Events
 

@@ -1,0 +1,89 @@
+# Zule trace tools (draft)
+
+Host tools for the [trace module](../../../doc/modules.md#trace): they read the
+packets an application exports from a target and say what ran when.
+
+The module and these tools are optional, and separate from the
+[schedule tools](../schedule/README.md), which every application build runs to
+generate its tables. Nothing here is needed to build an application, and
+nothing here is imported by anything that is. The Python standard library is
+all it needs.
+
+## Usage
+
+Run from this directory:
+
+```sh
+python -m zule_trace decode <schedule.json> <trace.ztrc>
+python -m zule_trace decode <schedule.json> <trace.ztrc> --format perfetto > trace.json
+```
+
+The schedule is the one the trace ran, which gives the task and schedule names
+and the windows that the IDs in a trace stand for. The trace is the packets the
+application exported, as written by
+[`zule_trace_pack()`](../../modules/api/zule_trace.h).
+
+The CLI returns 0 when every packet read soundly, 1 when any did not or the
+files could not be read, and 2 for command usage errors. What could not be read
+goes to stderr, so a decoded trace on stdout is only ever the part that read.
+
+## Decoding
+
+`decode` reads a stream of packets, checking each one's CRC, and renders what
+they hold:
+
+```
+12 events over 40.102 ms · slot 10 ms · timebase 1000000 Hz
+
+        ms  event
+     0.000  release         sense window 0 (slot 0)
+     0.012  task_start      sense window 0 (slot 0)
+     1.983  task_end        sense window 0 (slot 0)
+    20.000  release         control window 1 (slot 2)
+    20.011  task_start      control window 1 (slot 2)
+    40.102  fault           EXECUTION_OVERRUN
+
+task             runs  longest ms  worst wait ms
+control             1           -          0.011
+sense               1       1.971          0.012
+control was still running where the trace ends
+```
+
+Each line is an event as the scheduler reported it, timed from the trace's
+first. Timestamps wrap every 2^32 counts, so time is measured by the difference
+between each event and the one before it, which is why a trace says how long it
+covers but not when it began.
+
+`--format perfetto` writes Chrome's trace event JSON instead, which
+[Perfetto](https://ui.perfetto.dev)'s UI opens: each task becomes a track, each
+execution a span on it with its window and the wait before it, and the releases,
+switches and the fault the marks between them.
+
+A trace names windows by index into whichever schedule was active, and says
+which that is only where it records a schedule switch. The schedule a run
+started in is therefore assumed to be the first by name, which is the one
+`zule_run()` starts without configuration; `--started-in <name>` says otherwise.
+
+## What a trace cannot say
+
+IDs belong to a build: adding, removing or renaming a task may change them, as
+[task names and IDs](../../../doc/configuration.md#task-names-and-ids)
+describes. Decoding a trace against a different schedule than it ran gives wrong
+names rather than an error, though a window whose task disagrees with the trace,
+or an index the schedule has not got, is reported.
+
+A packet that fails its CRC, ends short, or carries an unknown version is
+reported and skipped: the rest of the stream still decodes, since each packet
+stands alone. Bytes that are not a packet are passed over a byte at a time,
+looking for the next `ZTRC`, so a capture that began mid-stream still yields
+what followed.
+
+## Development
+
+The tests need no target and no capture: they build packets from the layout in
+[`zule_trace.h`](../../modules/api/zule_trace.h), so the two implementations of
+the format are checked against the format rather than against each other.
+
+```sh
+python -m unittest discover -s tests -v
+```
