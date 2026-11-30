@@ -19,7 +19,7 @@
  * the slot length for zule_trace_info_t. Fails with INVALID_CONFIG when the
  * schedules hold more than a record can name: a task ID above 255, or a window
  * index, slot, or schedule ID above 65535. */
-zule_result_t zule_trace_init(const zule_schedule_definition_t *definition);
+zule_result_t zule_trace_init(const zule_schedule_definition_t *definition, uint32_t schedule_id);
 
 #if ZULE_CONFIG_TRACE_TICK_START
 void zule_trace_tick_start(uint32_t time_counts, uint32_t slot);

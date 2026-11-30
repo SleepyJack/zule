@@ -69,7 +69,8 @@ static struct {
       << (uint32_t)ZULE_TRACE_TICK_SCHEDULE_SWITCH) |                                              \
      ((uint32_t)ZULE_CONFIG_TRACE_TASK_START << (uint32_t)ZULE_TRACE_TASK_START) |                 \
      ((uint32_t)ZULE_CONFIG_TRACE_TASK_END << (uint32_t)ZULE_TRACE_TASK_END) |                     \
-     ((uint32_t)ZULE_CONFIG_TRACE_FAULT << (uint32_t)ZULE_TRACE_FAULT))
+     ((uint32_t)ZULE_CONFIG_TRACE_FAULT << (uint32_t)ZULE_TRACE_FAULT) |                           \
+     ((uint32_t)ZULE_CONFIG_TRACE_RUN_START << (uint32_t)ZULE_TRACE_RUN_START))
 
 /* What a record's narrow fields can name; init rejects schedules beyond them.
  * One task ID is spent on ZULE_TRACE_NO_TASK, so 255 tasks can be named. */
@@ -121,7 +122,7 @@ static zule_result_t check_limits(const zule_schedule_definition_t *definition) 
     return result;
 }
 
-zule_result_t zule_trace_init(const zule_schedule_definition_t *definition) {
+zule_result_t zule_trace_init(const zule_schedule_definition_t *definition, uint32_t schedule_id) {
     const zule_result_t result = check_limits(definition);
     if (result == ZULE_RESULT_OK) {
         /* Ticks start after the modules are initialized, so there is no producer
@@ -139,6 +140,11 @@ zule_result_t zule_trace_init(const zule_schedule_definition_t *definition) {
             shared.read_at = 0U;
             shared.held = 0U;
             fixed.slot_us = definition->slot_us;
+#if ZULE_CONFIG_TRACE_RUN_START
+            /* The run says which schedule it starts in, which a window index
+             * means nothing without and which no later event repeats. */
+            push(ZULE_TRACE_RUN_START, zule_port_time_get(), ZULE_TRACE_NO_TASK, schedule_id);
+#endif
         }
     }
     return result;

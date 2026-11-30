@@ -192,6 +192,7 @@ core does not call it.
 
 | Setting | Default | Event |
 | --- | --- | --- |
+| `ZULE_CONFIG_TRACE_RUN_START` | 1 | A run started, with the schedule it started in. |
 | `ZULE_CONFIG_TRACE_TICK_TASK_RELEASE` | 1 | A window started and released its task, at its start slot. |
 | `ZULE_CONFIG_TRACE_TASK_START` | 1 | A task was dispatched. |
 | `ZULE_CONFIG_TRACE_TASK_END` | 1 | A task returned. |
@@ -201,7 +202,9 @@ core does not call it.
 | `ZULE_CONFIG_TRACE_TICK_END` | 0 | Every tick, once its processing is done. |
 
 The defaults say what ran and when, in which window, and in which schedule,
-which is what a timeline needs. A release is reported in tick context at its
+which is what a timeline needs. A run start is what tells a decoder which
+schedule the windows before the first switch belong to, and nothing else
+carries it. A release is reported in tick context at its
 window's start slot, which is what places the events after it. Tick start and
 end report twice a tick, so they are off unless the ticks themselves are what
 is being traced.

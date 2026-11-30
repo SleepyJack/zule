@@ -12,6 +12,7 @@ from zule_trace import cli, packets, rendering, schedule, timeline
 
 SWITCH = packets.KINDS.index("schedule_switch")
 TICK_START = packets.KINDS.index("tick_start")
+RUN_START = packets.KINDS.index("run_start")
 
 # Two schedules sharing three tasks, as the modes example has. Task IDs are
 # sorted task-name order: control 0, mode_manager 1, sense 2. Schedule IDs are
@@ -135,6 +136,38 @@ class TimelineTests(unittest.TestCase):
         self.assertEqual(decoded.moments[1].note, "operational")
         self.assertEqual(decoded.moments[2].schedule, "operational")
         self.assertEqual(decoded.moments[2].start_slot, 0)
+        self.assertEqual(decoded.problems, [])
+
+    def test_a_run_start_says_which_schedule_a_run_began_in(self):
+        """A trace that records its run start needs nothing told to it."""
+        decoded = self.decode(
+            [(0, RUN_START, packets.NO_TASK, 1), (10, RELEASE, 1, 0)],
+            started_in=0,
+        )
+        self.assertEqual(decoded.moments[0].note, "startup")
+        self.assertEqual(decoded.moments[1].schedule, "startup")
+        self.assertEqual(decoded.moments[1].start_slot, 4)
+
+    def test_a_run_start_that_differs_from_what_was_assumed_is_reported(self):
+        decoded = self.decode([(0, RUN_START, packets.NO_TASK, 1)], started_in=0)
+        self.assertEqual(
+            decoded.problems, ["the run started in startup, and was read against operational"]
+        )
+
+    def test_a_run_start_that_agrees_says_nothing(self):
+        decoded = self.decode([(0, RUN_START, packets.NO_TASK, 1)], started_in=1)
+        self.assertEqual(decoded.problems, [])
+
+    def test_a_switch_after_a_run_start_still_follows(self):
+        decoded = self.decode(
+            [
+                (0, RUN_START, packets.NO_TASK, 1),
+                (10, SWITCH, packets.NO_TASK, 0),
+                (20, RELEASE, 2, 0),
+            ],
+            started_in=1,
+        )
+        self.assertEqual(decoded.moments[2].schedule, "operational")
         self.assertEqual(decoded.problems, [])
 
     def test_the_wrong_schedule_for_a_trace_is_reported(self):

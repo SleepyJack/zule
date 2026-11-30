@@ -36,7 +36,8 @@ they hold:
 12 events over 40.102 ms · slot 10 ms · timebase 1000000 Hz
 
         ms  event
-     0.000  release         sense window 0 (slot 0)
+     0.000  run_start       operational
+     0.001  release         sense window 0 (slot 0)
      0.012  task_start      sense window 0 (slot 0)
      1.983  task_end        sense window 0 (slot 0)
     20.000  release         control window 1 (slot 2)
@@ -60,9 +61,12 @@ execution a span on it with its window and the wait before it, and the releases,
 switches and the fault the marks between them.
 
 A trace names windows by index into whichever schedule was active, and says
-which that is only where it records a schedule switch. The schedule a run
-started in is therefore assumed to be the first by name, which is the one
-`zule_run()` starts without configuration; `--started-in <name>` says otherwise.
+which: a run records the schedule it started in, and a switch records each
+change after that. A trace whose build does not record run starts, or whose ring
+has overwritten it, is read against the first schedule by name — the one
+`zule_run()` starts without configuration — and `--started-in <name>` says
+otherwise. A run start that disagrees with what was assumed is reported, and the
+trace is believed.
 
 ## What a trace cannot say
 

@@ -6,9 +6,12 @@ it, which is right across a wrap and does not pretend to know when the run
 began.
 
 An event names a task and a window, not a schedule: the window index is into
-whichever schedule was active, which a trace says only when it records a
-schedule switch. So the schedule a run started in is given, defaulting to the
-first by name, which is the one zule_run() starts without configuration.
+whichever schedule was active. A run records which schedule it started in, and
+a switch records each change after that, so a trace that holds its run start
+needs nothing told to it; one that does not, because the build does not record
+that event or because the ring has overwritten it, takes the schedule it is
+given, defaulting to the first by name, which is the one zule_run() starts
+without configuration.
 """
 
 from dataclasses import dataclass, field
@@ -101,9 +104,12 @@ def build(packets: list[Packet], schedule: Schedule, started_in: int = 0) -> Tim
             timeline.problems.append("packets disagree about the slot length or the timebase")
             break
 
+    # Until the trace says otherwise, the schedule the caller named.
     cycle = schedule.cycle(started_in)
-    active = cycle.name if cycle is not None else f"schedule {started_in}"
+    assumed = cycle.name if cycle is not None else f"schedule {started_in}"
+    active = assumed
     active_id = started_in
+    told = False
 
     counts = 0
     previous: int | None = None
@@ -136,11 +142,17 @@ def build(packets: list[Packet], schedule: Schedule, started_in: int = 0) -> Tim
                         f"window {window} of {active} runs {placed.task}, and the trace"
                         f" says {task}"
                     )
-        elif event.kind_name == "schedule_switch":
+        elif event.kind_name in ("schedule_switch", "run_start"):
             switched = schedule.cycle(event.detail)
             active_id = event.detail
             active = switched.name if switched is not None else f"schedule {event.detail}"
             note = active
+            if event.kind_name == "run_start":
+                if not told and (event.detail != started_in):
+                    timeline.problems.append(
+                        f"the run started in {active}, and was read against {assumed}"
+                    )
+                told = True
         elif event.kind_name == "fault":
             note = result_name(event.detail)
         elif event.kind_name == "tick_start":

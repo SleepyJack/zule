@@ -115,7 +115,7 @@ def perfetto(timeline: Timeline) -> str:
             }
         )
     for moment in timeline.moments:
-        if moment.event.kind_name in ("release", "schedule_switch", "fault"):
+        if moment.event.kind_name in ("run_start", "release", "schedule_switch", "fault"):
             events.append(
                 {
                     "name": f"{moment.event.kind_name} {moment.task or moment.note}".strip(),

@@ -36,6 +36,7 @@ KINDS = (
     "task_start",
     "task_end",
     "fault",
+    "run_start",
 )
 NO_TASK = 255
 

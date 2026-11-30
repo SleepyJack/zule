@@ -92,12 +92,10 @@ fault, which an application reads back and a host decodes. What is left:
   dropping instead removes that, which is what makes a stream drainable from a
   task. The setting defaults to the rolling buffer, so adding it changes nothing
   for a fault trace.
-- **Run start and end events.** A run start gives a decoder a reference point
-  and the schedule a run began in, which the decoder now has to be told with
-  --started-in, since a trace names windows by index into whichever schedule was
-  active and says which only where it records a switch. A run end carries the
-  result, so a timeline says why it stopped, which a fault event covers only for
-  faults.
+- **A run end event**, carrying the result, so a timeline says why a run
+  stopped, which a fault event covers only for faults. It earns its keep once a
+  run is watched to its end, which is streaming: a fault trace ends at the
+  fault, and a run that stops any other way has stopped recording by then.
 - **An example of the whole path**, capturing a trace of a deliberate fault,
   exporting it, and decoding it with the
   [trace tools](../zule/tools/trace/README.md), with CI checking the path end to
