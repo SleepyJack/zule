@@ -266,6 +266,8 @@ size_t zule_trace_pack(uint8_t *bytes, size_t capacity, const zule_trace_event_t
         bytes[2] = (uint8_t)'R';
         bytes[3] = (uint8_t)'C';
         put_word(&bytes[4], ZULE_TRACE_PACKET_VERSION);
+        /* Reserved, so a later version has a word to use without moving the
+         * fields after it. */
         put_word(&bytes[8], 0U);
         put_word(&bytes[12], (uint32_t)count);
         /* The trace's own context, so a packet cannot disagree with it. */
