@@ -10,6 +10,9 @@
 #if ZULE_CONFIG_MODULE_TASK_STATS
 #include "zule_task_stats.h"
 #endif
+#if ZULE_CONFIG_MODULE_TRACE
+#include "zule_trace.h"
+#endif
 
 #include <stddef.h>
 #include <stdint.h>
@@ -34,6 +37,17 @@ void zule_task_check(void) {
         sink = summary.max_cycle_busy_counts;
     }
     zule_task_stats_reset();
+#endif
+#if ZULE_CONFIG_MODULE_TRACE
+    zule_trace_info_t trace;
+    zule_trace_info_get(&trace);
+    sink = trace.held + trace.capacity;
+    zule_trace_freeze();
+    zule_trace_event_t event;
+    if (zule_trace_read(&event, 1U) != 0U) {
+        sink = event.time_counts + event.task_id;
+    }
+    zule_trace_reset();
 #endif
     zule_critical_enter();
     ++sink;

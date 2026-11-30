@@ -22,17 +22,75 @@
 #error "ZULE_CONFIG_MODULE_TASK_STATS must be 0 or 1"
 #endif
 
+#if ZULE_CONFIG_MODULE_TRACE != 0 && ZULE_CONFIG_MODULE_TRACE != 1
+#error "ZULE_CONFIG_MODULE_TRACE must be 0 or 1"
+#endif
+
+#if ZULE_CONFIG_TRACE_TICK_START != 0 && ZULE_CONFIG_TRACE_TICK_START != 1
+#error "ZULE_CONFIG_TRACE_TICK_START must be 0 or 1"
+#endif
+#if ZULE_CONFIG_TRACE_TICK_END != 0 && ZULE_CONFIG_TRACE_TICK_END != 1
+#error "ZULE_CONFIG_TRACE_TICK_END must be 0 or 1"
+#endif
+#if ZULE_CONFIG_TRACE_TICK_TASK_RELEASE != 0 && ZULE_CONFIG_TRACE_TICK_TASK_RELEASE != 1
+#error "ZULE_CONFIG_TRACE_TICK_TASK_RELEASE must be 0 or 1"
+#endif
+#if ZULE_CONFIG_TRACE_TICK_SCHEDULE_SWITCH != 0 && ZULE_CONFIG_TRACE_TICK_SCHEDULE_SWITCH != 1
+#error "ZULE_CONFIG_TRACE_TICK_SCHEDULE_SWITCH must be 0 or 1"
+#endif
+#if ZULE_CONFIG_TRACE_TASK_START != 0 && ZULE_CONFIG_TRACE_TASK_START != 1
+#error "ZULE_CONFIG_TRACE_TASK_START must be 0 or 1"
+#endif
+#if ZULE_CONFIG_TRACE_TASK_END != 0 && ZULE_CONFIG_TRACE_TASK_END != 1
+#error "ZULE_CONFIG_TRACE_TASK_END must be 0 or 1"
+#endif
+#if ZULE_CONFIG_TRACE_FAULT != 0 && ZULE_CONFIG_TRACE_FAULT != 1
+#error "ZULE_CONFIG_TRACE_FAULT must be 0 or 1"
+#endif
+#if ZULE_CONFIG_TRACE_FREEZE_ON_FAULT != 0 && ZULE_CONFIG_TRACE_FREEZE_ON_FAULT != 1
+#error "ZULE_CONFIG_TRACE_FREEZE_ON_FAULT must be 0 or 1"
+#endif
+
+/* A ring of no events has no storage to write to. How many a trace needs is the
+ * application's to judge, so nothing more is required of it here. */
+#if ZULE_CONFIG_MODULE_TRACE && ZULE_CONFIG_TRACE_EVENTS < 1
+#error "ZULE_CONFIG_TRACE_EVENTS must be at least one"
+#endif
+
 /* 1 when any module is enabled; the core then calls zule_modules_init(). */
-#define ZULE_MODULES_ANY (ZULE_CONFIG_MODULE_TICK_TIMING || ZULE_CONFIG_MODULE_TASK_STATS)
+#define ZULE_MODULES_ANY                                                                           \
+    (ZULE_CONFIG_MODULE_TICK_TIMING || ZULE_CONFIG_MODULE_TASK_STATS || ZULE_CONFIG_MODULE_TRACE)
+
+/* 1 when the trace records an event, which is what makes it a hook consumer.
+ * Spelled out for each event, since MISRA C:2012 leaves out the preprocessor's
+ * pasting operator. */
+#define ZULE_TRACE_RECORDS_TICK_START (ZULE_CONFIG_MODULE_TRACE && ZULE_CONFIG_TRACE_TICK_START)
+#define ZULE_TRACE_RECORDS_TICK_END (ZULE_CONFIG_MODULE_TRACE && ZULE_CONFIG_TRACE_TICK_END)
+#define ZULE_TRACE_RECORDS_TICK_TASK_RELEASE                                                       \
+    (ZULE_CONFIG_MODULE_TRACE && ZULE_CONFIG_TRACE_TICK_TASK_RELEASE)
+#define ZULE_TRACE_RECORDS_TICK_SCHEDULE_SWITCH                                                    \
+    (ZULE_CONFIG_MODULE_TRACE && ZULE_CONFIG_TRACE_TICK_SCHEDULE_SWITCH)
+#define ZULE_TRACE_RECORDS_TASK_START (ZULE_CONFIG_MODULE_TRACE && ZULE_CONFIG_TRACE_TASK_START)
+#define ZULE_TRACE_RECORDS_TASK_END (ZULE_CONFIG_MODULE_TRACE && ZULE_CONFIG_TRACE_TASK_END)
+#define ZULE_TRACE_RECORDS_FAULT (ZULE_CONFIG_MODULE_TRACE && ZULE_CONFIG_TRACE_FAULT)
+#define ZULE_TRACE_FREEZES_ON_FAULT (ZULE_CONFIG_MODULE_TRACE && ZULE_CONFIG_TRACE_FREEZE_ON_FAULT)
 
 /* For each hook, 1 when any enabled module consumes it. */
 #define ZULE_MODULES_HOOK_TICK_START                                                               \
-    (ZULE_CONFIG_MODULE_TICK_TIMING || ZULE_CONFIG_MODULE_TASK_STATS)
-#define ZULE_MODULES_HOOK_TICK_END (ZULE_CONFIG_MODULE_TICK_TIMING)
-#define ZULE_MODULES_HOOK_TICK_TASK_RELEASE (ZULE_CONFIG_MODULE_TASK_STATS)
-#define ZULE_MODULES_HOOK_TICK_SCHEDULE_SWITCH (ZULE_CONFIG_MODULE_TASK_STATS)
-#define ZULE_MODULES_HOOK_TASK_START (ZULE_CONFIG_MODULE_TASK_STATS)
-#define ZULE_MODULES_HOOK_TASK_END (ZULE_CONFIG_MODULE_TASK_STATS)
+    (ZULE_CONFIG_MODULE_TICK_TIMING || ZULE_CONFIG_MODULE_TASK_STATS ||                            \
+     ZULE_TRACE_RECORDS_TICK_START)
+#define ZULE_MODULES_HOOK_TICK_END (ZULE_CONFIG_MODULE_TICK_TIMING || ZULE_TRACE_RECORDS_TICK_END)
+#define ZULE_MODULES_HOOK_TICK_TASK_RELEASE                                                        \
+    (ZULE_CONFIG_MODULE_TASK_STATS || ZULE_TRACE_RECORDS_TICK_TASK_RELEASE)
+#define ZULE_MODULES_HOOK_TICK_SCHEDULE_SWITCH                                                     \
+    (ZULE_CONFIG_MODULE_TASK_STATS || ZULE_TRACE_RECORDS_TICK_SCHEDULE_SWITCH)
+#define ZULE_MODULES_HOOK_TASK_START                                                               \
+    (ZULE_CONFIG_MODULE_TASK_STATS || ZULE_TRACE_RECORDS_TASK_START)
+#define ZULE_MODULES_HOOK_TASK_END (ZULE_CONFIG_MODULE_TASK_STATS || ZULE_TRACE_RECORDS_TASK_END)
+
+/* The fault event, which only modules receive. The trace takes it to record a
+ * fault, to stop recording at one, or both. */
+#define ZULE_MODULES_HOOK_FAULT (ZULE_TRACE_RECORDS_FAULT || ZULE_TRACE_FREEZES_ON_FAULT)
 
 /* 1 when any enabled module keeps data for each task. The generated schedule
  * then defines that storage, with one entry per task; see

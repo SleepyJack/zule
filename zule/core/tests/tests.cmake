@@ -52,6 +52,22 @@ zule_add_test_config(zule_test_config_tick_timing_check
 zule_add_test(zule_tick_timing_check zule_tick_timing_test.c
     zule_test_config_tick_timing_check)
 
+# The trace module: the events it records by default, in a ring of eight, and
+# every event in a ring of five, which wraps within a cycle and is not a power
+# of two, since the ring wraps by comparing rather than by masking.
+zule_add_test_config(zule_test_config_trace
+    ZULE_CONFIG_TIMEBASE=1
+    ZULE_CONFIG_MODULE_TRACE=1
+    ZULE_CONFIG_TRACE_EVENTS=8)
+zule_add_test(zule_trace zule_trace_test.c zule_test_config_trace)
+zule_add_test_config(zule_test_config_trace_all
+    ZULE_CONFIG_TIMEBASE=1
+    ZULE_CONFIG_MODULE_TRACE=1
+    ZULE_CONFIG_TRACE_EVENTS=5
+    ZULE_CONFIG_TRACE_TICK_START=1
+    ZULE_CONFIG_TRACE_TICK_END=1)
+zule_add_test(zule_trace_all zule_trace_test.c zule_test_config_trace_all)
+
 # The task statistics module, alone and with the tick timing module, which shares
 # the tick start entry point.
 zule_add_test_config(zule_test_config_task_stats

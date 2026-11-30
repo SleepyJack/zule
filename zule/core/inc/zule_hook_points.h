@@ -24,9 +24,12 @@
     (ZULE_MODULES_HOOK_TICK_SCHEDULE_SWITCH || ZULE_CONFIG_USER_HOOK_TICK_SCHEDULE_SWITCH)
 #define ZULE_HOOK_TASK_START_USED (ZULE_MODULES_HOOK_TASK_START || ZULE_CONFIG_USER_HOOK_TASK_START)
 #define ZULE_HOOK_TASK_END_USED (ZULE_MODULES_HOOK_TASK_END || ZULE_CONFIG_USER_HOOK_TASK_END)
+/* Modules only: an application receives faults through its fault handler. */
+#define ZULE_HOOK_FAULT_USED (ZULE_MODULES_HOOK_FAULT)
 #define ZULE_HOOKS_USED                                                                            \
     (ZULE_HOOK_TICK_START_USED || ZULE_HOOK_TICK_END_USED || ZULE_HOOK_TICK_TASK_RELEASE_USED ||   \
-     ZULE_HOOK_TICK_SCHEDULE_SWITCH_USED || ZULE_HOOK_TASK_START_USED || ZULE_HOOK_TASK_END_USED)
+     ZULE_HOOK_TICK_SCHEDULE_SWITCH_USED || ZULE_HOOK_TASK_START_USED ||                           \
+     ZULE_HOOK_TASK_END_USED || ZULE_HOOK_FAULT_USED)
 
 /* The scheduler reads the time for tick start itself, so the tick check can share
  * the same read. It calls this wrapper only when ZULE_HOOK_TICK_START_USED, so
@@ -95,6 +98,14 @@ static inline void zule_hook_task_start(uint32_t task_id, size_t window_index) {
 #else
     (void)task_id;
     (void)window_index;
+#endif
+}
+
+static inline void zule_hook_fault(const zule_fault_info_t *fault) {
+#if ZULE_HOOK_FAULT_USED
+    zule_modules_fault(zule_port_time_get(), fault);
+#else
+    (void)fault;
 #endif
 }
 
