@@ -110,6 +110,47 @@ size_t zule_trace_read(zule_trace_event_t *events, size_t capacity);
  * calling rules as zule_trace_read(). */
 void zule_trace_info_get(zule_trace_info_t *info);
 
+/* Bytes a packet adds to the events it carries, which is its header. */
+#define ZULE_TRACE_PACKET_HEADER_BYTES 32U
+/* Bytes one event takes in a packet, which is not sizeof(zule_trace_event_t):
+ * a packet holds each field in a fixed place and order of its own. */
+#define ZULE_TRACE_PACKET_EVENT_BYTES 8U
+
+/* Package events for export, and return the bytes written, or 0 if the buffer
+ * cannot hold a packet of count events: that needs
+ * ZULE_TRACE_PACKET_HEADER_BYTES + count * ZULE_TRACE_PACKET_EVENT_BYTES.
+ *
+ * A packet carries what a decoder needs to read the events in it, so each one
+ * stands alone: a transport that loses or corrupts a packet costs that packet
+ * rather than the trace, and a receiver that joins a stream late can decode
+ * from the next packet it sees. The events are the caller's, usually from
+ * zule_trace_read(), and the rest comes from the trace, so a packet cannot
+ * disagree with what recorded it.
+ *
+ * Packets are bytes to hand to a transport; Zule neither writes nor frames
+ * them. The layout, little-endian throughout, is:
+ *
+ *     0   'Z' 'T' 'R' 'C'   sync word, for finding a packet in a stream
+ *     4   version, 1
+ *     8   reserved, 0; a reader of version 1 ignores it
+ *     12  events in this packet
+ *     16  the slot length the events were recorded at, in microseconds
+ *     20  the timebase frequency, in counts per second
+ *     24  the kinds this build records, as zule_trace_info_t.kinds
+ *     28  CRC-32 of the packet, as below
+ *     32  the events: each a 32-bit timestamp, a kind, a task, and a 16-bit
+ *         detail, in that order
+ *
+ * The CRC is the usual reflected CRC-32, polynomial 0xEDB88320, initialized to
+ * and finally exclusive-ored with 0xFFFFFFFF, over the whole packet with the
+ * CRC's own four bytes zero. So a mangled count or slot length is caught with
+ * the events, and a packet cut short by a transport fails to match.
+ *
+ * Call from application context, including tasks; not from hooks or the fault
+ * handler. */
+size_t zule_trace_pack(uint8_t *bytes, size_t capacity, const zule_trace_event_t *events,
+                       size_t count);
+
 /* Stop recording, keeping the events held, so that they can be read. A trace
  * already frozen stays as it is. Same calling rules as zule_trace_read(). */
 void zule_trace_freeze(void);

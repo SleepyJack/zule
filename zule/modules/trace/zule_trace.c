@@ -57,6 +57,9 @@ static struct {
 
 #define ZULE_TRACE_CAPACITY ((uint32_t)ZULE_CONFIG_TRACE_EVENTS)
 
+/* The packet layout this build writes; see zule_trace_pack(). */
+#define ZULE_TRACE_PACKET_VERSION 1U
+
 /* Each setting is 0 or 1, so shifting it by its kind sets the bit or nothing. */
 #define ZULE_TRACE_KINDS                                                                           \
     (((uint32_t)ZULE_CONFIG_TRACE_TICK_START << (uint32_t)ZULE_TRACE_TICK_START) |                 \
@@ -218,6 +221,67 @@ size_t zule_trace_read(zule_trace_event_t *events, size_t capacity) {
         }
     }
     return copied;
+}
+
+/* The reflected CRC-32 of zule_trace_pack(), a bit at a time: a table would be
+ * a kilobyte of a module whose ring is two, and a packet is built once, in
+ * application context. The caller initializes and finishes with the usual
+ * 0xFFFFFFFF, so this folds in bytes alone. */
+static uint32_t crc32_bytes(uint32_t crc, const uint8_t *bytes, size_t count) {
+    uint32_t value = crc;
+    for (size_t index = 0U; index < count; ++index) {
+        value ^= (uint32_t)bytes[index];
+        for (uint32_t bit = 0U; bit < 8U; ++bit) {
+            if ((value & 1U) != 0U) {
+                value = (value >> 1U) ^ 0xEDB88320U;
+            } else {
+                value >>= 1U;
+            }
+        }
+    }
+    return value;
+}
+
+/* Lay a word down in four bytes, least significant first, which is the packet's
+ * order whatever the target's own is. */
+static void put_word(uint8_t *bytes, uint32_t value) {
+    bytes[0] = (uint8_t)(value & 0xFFU);
+    bytes[1] = (uint8_t)((value >> 8U) & 0xFFU);
+    bytes[2] = (uint8_t)((value >> 16U) & 0xFFU);
+    bytes[3] = (uint8_t)((value >> 24U) & 0xFFU);
+}
+
+size_t zule_trace_pack(uint8_t *bytes, size_t capacity, const zule_trace_event_t *events,
+                       size_t count) {
+    const size_t needed =
+        (size_t)ZULE_TRACE_PACKET_HEADER_BYTES + (count * (size_t)ZULE_TRACE_PACKET_EVENT_BYTES);
+    size_t written = 0U;
+    if (capacity >= needed) {
+        bytes[0] = (uint8_t)'Z';
+        bytes[1] = (uint8_t)'T';
+        bytes[2] = (uint8_t)'R';
+        bytes[3] = (uint8_t)'C';
+        put_word(&bytes[4], ZULE_TRACE_PACKET_VERSION);
+        put_word(&bytes[8], 0U);
+        put_word(&bytes[12], (uint32_t)count);
+        /* The trace's own context, so a packet cannot disagree with it. */
+        put_word(&bytes[16], fixed.slot_us);
+        put_word(&bytes[20], fixed.timebase_hz);
+        put_word(&bytes[24], fixed.kinds);
+        /* Zero while the CRC is computed over the packet, then the CRC itself. */
+        put_word(&bytes[28], 0U);
+        written = (size_t)ZULE_TRACE_PACKET_HEADER_BYTES;
+        for (size_t index = 0U; index < count; ++index) {
+            put_word(&bytes[written], events[index].time_counts);
+            bytes[written + 4U] = events[index].kind;
+            bytes[written + 5U] = events[index].task_id;
+            bytes[written + 6U] = (uint8_t)(events[index].detail & 0xFFU);
+            bytes[written + 7U] = (uint8_t)((events[index].detail >> 8U) & 0xFFU);
+            written += (size_t)ZULE_TRACE_PACKET_EVENT_BYTES;
+        }
+        put_word(&bytes[28], crc32_bytes(0xFFFFFFFFU, bytes, written) ^ 0xFFFFFFFFU);
+    }
+    return written;
 }
 
 void zule_trace_info_get(zule_trace_info_t *info) {

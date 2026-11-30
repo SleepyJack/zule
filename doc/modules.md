@@ -150,6 +150,38 @@ an earlier run's events are never mixed with this one's. A frozen trace is left
 as it is, so what a fault left behind outlives a restart, and the run that
 starts records nothing until the trace is read or reset.
 
+### Exporting
+
+Zule neither writes nor frames a trace: an application reads the events and
+sends them, however it sends anything else. `zule_trace_pack()` packages a
+batch of them into a packet of bytes to hand to that transport:
+
+```c
+uint8_t packet[ZULE_TRACE_PACKET_HEADER_BYTES + (32U * ZULE_TRACE_PACKET_EVENT_BYTES)];
+zule_trace_event_t events[32];
+
+zule_trace_freeze();
+for (size_t count = zule_trace_read(events, 32U); count != 0U;
+     count = zule_trace_read(events, 32U)) {
+    send(packet, zule_trace_pack(packet, sizeof(packet), events, count));
+}
+```
+
+The application chooses the batch, so a packet is sized to the transport rather
+than to the ring. **Each packet stands alone**: besides the events it carries
+the slot length they were recorded at, the timebase frequency, and the kinds
+this build records, so a transport that loses or corrupts one costs that packet
+rather than the trace, and a receiver that joins a stream late decodes from the
+next packet it sees. That context comes from the trace itself, so a packet
+cannot disagree with what recorded it.
+
+A packet is little-endian throughout, its first four bytes are `ZTRC`, which a
+receiver can scan for, and it ends the header with a CRC-32 — the usual
+reflected one, which `zlib.crc32()` computes — over the whole packet with the
+CRC's own bytes zero. So a mangled count or slot length is caught along with the
+events, and a packet cut short by a transport fails to match.
+`zule_trace.h` gives the layout byte by byte.
+
 ### Events
 
 One `ZULE_CONFIG_TRACE_...` setting per event decides what the ring holds, so an

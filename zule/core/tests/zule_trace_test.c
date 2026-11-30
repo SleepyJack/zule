@@ -63,6 +63,12 @@ static void slots(uint32_t count) {
     }
 }
 
+/* Read a packet's word, which is little-endian whatever this host is. */
+static uint32_t packet_word(const uint8_t *bytes, size_t offset) {
+    return (uint32_t)bytes[offset] | ((uint32_t)bytes[offset + 1U] << 8U) |
+           ((uint32_t)bytes[offset + 2U] << 16U) | ((uint32_t)bytes[offset + 3U] << 24U);
+}
+
 static zule_trace_info_t info(void) {
     zule_trace_info_t snapshot;
     assert(!zule_test_port_is_critical());
@@ -259,6 +265,72 @@ int main(void) {
     assert(info().slot_us == slower.slot_us);
     zule_trace_reset();
     assert(info().slot_us == definition.slot_us);
+
+    /* A packet is what a transport sends: the header, then each event's fields
+     * in their own places, then a CRC. The events and the trace's context are
+     * fixed here, so the CRC is a constant, computed with zlib on the host:
+     * the decoder uses zlib, so this checks the two agree. */
+    start_run();
+    const zule_trace_event_t fixed_events[] = {
+        {0x11223344U, (uint8_t)ZULE_TRACE_TASK_START, 7U, 0x0102U},
+        {0x55667788U, (uint8_t)ZULE_TRACE_FAULT, ZULE_TRACE_NO_TASK, 3U},
+    };
+    uint8_t packet[ZULE_TRACE_PACKET_HEADER_BYTES + (2U * ZULE_TRACE_PACKET_EVENT_BYTES)];
+    assert(zule_trace_pack(packet, sizeof(packet), fixed_events, 2U) == sizeof(packet));
+    assert((packet[0] == (uint8_t)'Z') && (packet[1] == (uint8_t)'T'));
+    assert((packet[2] == (uint8_t)'R') && (packet[3] == (uint8_t)'C'));
+    assert(packet_word(packet, 4U) == 1U);
+    assert(packet_word(packet, 8U) == 0U);
+    assert(packet_word(packet, 12U) == 2U);
+    assert(packet_word(packet, 16U) == definition.slot_us);
+    assert(packet_word(packet, 20U) == zule_test_port_control.time_hz);
+    assert(packet_word(packet, 24U) == info().kinds);
+    assert(packet_word(packet, 32U) == 0x11223344U);
+    assert(packet[36] == (uint8_t)ZULE_TRACE_TASK_START);
+    assert(packet[37] == 7U);
+    assert((packet[38] == 0x02U) && (packet[39] == 0x01U));
+    assert(packet_word(packet, 40U) == 0x55667788U);
+    assert(packet[44] == (uint8_t)ZULE_TRACE_FAULT);
+    assert(packet[45] == ZULE_TRACE_NO_TASK);
+    assert((packet[46] == 0x03U) && (packet[47] == 0x00U));
+#if EVERY_EVENT
+    assert(packet_word(packet, 28U) == 0xA90CAB25U);
+#else
+    assert(packet_word(packet, 28U) == 0xF112020DU);
+#endif
+
+    /* The CRC covers the events, so one changed byte changes it. */
+    zule_trace_event_t altered[] = {fixed_events[0], fixed_events[1]};
+    altered[1].detail = 4U;
+    uint8_t other[sizeof(packet)];
+    assert(zule_trace_pack(other, sizeof(other), altered, 2U) == sizeof(other));
+    assert(packet_word(other, 28U) != packet_word(packet, 28U));
+
+    /* A packet of no events is its header, and still carries a CRC. */
+    uint8_t empty[ZULE_TRACE_PACKET_HEADER_BYTES];
+    assert(zule_trace_pack(empty, sizeof(empty), fixed_events, 0U) == sizeof(empty));
+    assert(packet_word(empty, 12U) == 0U);
+#if EVERY_EVENT
+    assert(packet_word(empty, 28U) == 0x65B205A5U);
+#else
+    assert(packet_word(empty, 28U) == 0xEB3D0246U);
+#endif
+
+    /* A buffer one byte short writes nothing at all. */
+    uint8_t narrow[sizeof(packet) - 1U];
+    narrow[0] = 0U;
+    assert(zule_trace_pack(narrow, sizeof(narrow), fixed_events, 2U) == 0U);
+    assert(narrow[0] == 0U);
+
+    /* What a drained trace holds packs the same way. */
+    start_run();
+    slots(4U);
+    count = drain(events, 64U);
+    assert(count > 0U);
+    uint8_t stream[ZULE_TRACE_PACKET_HEADER_BYTES + (64U * ZULE_TRACE_PACKET_EVENT_BYTES)];
+    const size_t packed = zule_trace_pack(stream, sizeof(stream), events, count);
+    assert(packed == (ZULE_TRACE_PACKET_HEADER_BYTES + (count * ZULE_TRACE_PACKET_EVENT_BYTES)));
+    assert(packet_word(stream, 12U) == (uint32_t)count);
 
     /* A record names a task in one byte and a window, slot, or schedule in two,
      * so init refuses schedules that hold more. */
