@@ -6,26 +6,49 @@
 
 #include <stdbool.h>
 
-/* The ring is written by the hook handlers, in tick context and in the
- * scheduler's critical section, and read by the API in application context. A
- * push takes no critical section: it is the only writer while the trace records,
- * and the API reads only a frozen trace, which no longer has a writer. Freezing,
- * clearing, and reading what the trace is do take one, because they must not
- * overlap a push: after zule_trace_freeze() returns, no push is in flight.
+/* The module has one producer and one consumer. The producer is push(), reached
+ * from the hook handlers: four of them run in tick context and two inside the
+ * scheduler's critical section, so pushes never overlap each other and there is
+ * only ever one writer of the state below. The consumer is this file's API,
+ * called from a task, which a tick can interrupt at any instruction.
+ *
+ * They hand over through frozen. Freezing takes a critical section, which the
+ * port guarantees excludes the tick callback, so when zule_trace_freeze()
+ * returns no push is in flight and none will start: the producer has stopped.
+ * That is what lets zule_trace_read() work on the ring, the read index, and the
+ * count with no critical section of its own, which matters because the copy it
+ * makes is as long as the caller's array. The producer touches that state only
+ * while the trace is not frozen, and the consumer only while it is.
+ *
+ * So a push needs no critical section, and the tick pays nothing for the trace
+ * beyond the push itself. The two API functions that are not covered by frozen
+ * take one on their own account, because they run while the trace records: a
+ * reset, whose four fields must change together, and a read of what the trace
+ * is, whose two shared fields must agree.
  *
  * Where to write and where to read are indexes, with the number held beside
  * them, and each index wraps by comparing rather than by a remainder, which no
  * divide instruction would serve on the tick path. The capacity is then any
  * number of events, rather than a power of two. */
+
+/* Shared between the producer and the consumer, under the discipline above; the
+ * ring, declared with them, is governed the same way. */
 static zule_trace_event_t ring[ZULE_CONFIG_TRACE_EVENTS];
 static struct {
-    /* What the API reports, kept up to date rather than worked out on demand,
-     * so reading it is a copy. What does not change while a run traces is set
-     * once, when the run starts. */
-    zule_trace_info_t info;
     uint32_t write_at;
     uint32_t read_at;
-} trace;
+    uint32_t held;
+    bool frozen;
+} shared;
+
+/* What the trace is, which does not change while a run records it: set when the
+ * run starts, before ticks, and read without excluding anything. */
+static struct {
+    uint32_t capacity;
+    uint32_t slot_us;
+    uint32_t timebase_hz;
+    uint32_t kinds;
+} fixed;
 
 #define ZULE_TRACE_CAPACITY ((uint32_t)ZULE_CONFIG_TRACE_EVENTS)
 
@@ -54,20 +77,20 @@ static uint32_t next(uint32_t index) {
 }
 
 static void push(zule_trace_kind_t kind, uint32_t time_counts, uint32_t task_id, uint32_t detail) {
-    if (!trace.info.frozen) {
+    if (!shared.frozen) {
         const zule_trace_event_t event = {
             .time_counts = time_counts,
             .kind = (uint8_t)kind,
             .task_id = (uint8_t)task_id,
             .detail = (uint16_t)detail,
         };
-        ring[trace.write_at] = event;
-        trace.write_at = next(trace.write_at);
-        if (trace.info.held == ZULE_TRACE_CAPACITY) {
+        ring[shared.write_at] = event;
+        shared.write_at = next(shared.write_at);
+        if (shared.held == ZULE_TRACE_CAPACITY) {
             /* The event overwrote the oldest, which is now lost. */
-            trace.read_at = next(trace.read_at);
+            shared.read_at = next(shared.read_at);
         } else {
-            ++trace.info.held;
+            ++shared.held;
         }
     }
 }
@@ -93,22 +116,21 @@ static zule_result_t check_limits(const zule_schedule_definition_t *definition) 
 zule_result_t zule_trace_init(const zule_schedule_definition_t *definition) {
     const zule_result_t result = check_limits(definition);
     if (result == ZULE_RESULT_OK) {
-        /* Constant for the build, and for the run in the frequency's case, so
-         * read once here rather than whenever the API is asked. */
-        const uint32_t timebase_hz = zule_port_time_hz();
-        const zule_port_critical_state_t state = zule_port_critical_enter();
-        trace.info.capacity = ZULE_TRACE_CAPACITY;
-        trace.info.kinds = ZULE_TRACE_KINDS;
-        trace.info.timebase_hz = timebase_hz;
+        /* Ticks start after the modules are initialized, so there is no producer
+         * yet and nothing here needs a critical section. The frequency is read
+         * once, being constant for the run, rather than whenever it is asked
+         * for. */
+        fixed.capacity = ZULE_TRACE_CAPACITY;
+        fixed.kinds = ZULE_TRACE_KINDS;
+        fixed.timebase_hz = zule_port_time_hz();
         /* A frozen trace is the previous run's, kept with the slot length it was
          * recorded at until it is read or reset. */
-        if (!trace.info.frozen) {
-            trace.write_at = 0U;
-            trace.read_at = 0U;
-            trace.info.held = 0U;
-            trace.info.slot_us = definition->slot_us;
+        if (!shared.frozen) {
+            shared.write_at = 0U;
+            shared.read_at = 0U;
+            shared.held = 0U;
+            fixed.slot_us = definition->slot_us;
         }
-        zule_port_critical_exit(state);
     }
     return result;
 }
@@ -166,7 +188,7 @@ void zule_trace_fault(uint32_t time_counts, const zule_fault_info_t *fault) {
 #if ZULE_CONFIG_TRACE_FREEZE_ON_FAULT
     /* In tick context, where no push can overlap this, so the flag is set
      * directly: the ticks after a fault would otherwise overwrite the lead-up. */
-    trace.info.frozen = true;
+    shared.frozen = true;
 #endif
 }
 #endif
@@ -175,24 +197,31 @@ size_t zule_trace_read(zule_trace_event_t *events, size_t capacity) {
     size_t copied = 0U;
     /* Only a frozen trace is read, so this needs no critical section: nothing
      * pushes, and the count of events read is this function's own. */
-    if (trace.info.frozen) {
-        while ((copied < capacity) && (trace.info.held != 0U)) {
-            events[copied] = ring[trace.read_at];
-            trace.read_at = next(trace.read_at);
-            --trace.info.held;
+    if (shared.frozen) {
+        while ((copied < capacity) && (shared.held != 0U)) {
+            events[copied] = ring[shared.read_at];
+            shared.read_at = next(shared.read_at);
+            --shared.held;
             ++copied;
         }
-        if (trace.info.held == 0U) {
+        if (shared.held == 0U) {
             /* Nothing is left to overwrite, so recording goes on from here. */
-            trace.info.frozen = false;
+            shared.frozen = false;
         }
     }
     return copied;
 }
 
 void zule_trace_info_get(zule_trace_info_t *info) {
+    info->capacity = fixed.capacity;
+    info->slot_us = fixed.slot_us;
+    info->timebase_hz = fixed.timebase_hz;
+    info->kinds = fixed.kinds;
+    /* Only these two are shared with a producer, and they must agree: what a
+     * caller does next depends on whether the trace is frozen. */
     const zule_port_critical_state_t state = zule_port_critical_enter();
-    *info = trace.info;
+    info->held = shared.held;
+    info->frozen = shared.frozen;
     zule_port_critical_exit(state);
 }
 
@@ -200,16 +229,16 @@ void zule_trace_freeze(void) {
     /* The critical section is not for the flag, which is one word, but for the
      * push that may be in flight: after this returns, none is. */
     const zule_port_critical_state_t state = zule_port_critical_enter();
-    trace.info.frozen = true;
+    shared.frozen = true;
     zule_port_critical_exit(state);
 }
 
 void zule_trace_reset(void) {
     const zule_port_critical_state_t state = zule_port_critical_enter();
-    trace.write_at = 0U;
-    trace.read_at = 0U;
-    trace.info.held = 0U;
-    trace.info.frozen = false;
+    shared.write_at = 0U;
+    shared.read_at = 0U;
+    shared.held = 0U;
+    shared.frozen = false;
     zule_port_critical_exit(state);
 }
 

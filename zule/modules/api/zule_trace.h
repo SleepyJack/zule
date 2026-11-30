@@ -18,7 +18,13 @@
  * A trace covers one run: zule_run() discards what an unfrozen trace holds, so
  * events from an earlier run are never mixed with this one's. A frozen trace is
  * left as it is, so what a fault left behind outlives a restart, and the run
- * that starts records nothing until the trace is read or reset. */
+ * that starts records nothing until the trace is read or reset.
+ *
+ * A frozen trace records nothing, a fault included: a fault while the events
+ * are being read is reported to the application's fault handler as ever, but it
+ * leaves no record, and if it arrives as the last events are read, the trace
+ * goes on recording afterwards. Read a trace when its run has stopped, or
+ * accept that the stretch spent reading is not in it. */
 #include "zule.h"
 
 #include <stdbool.h>
