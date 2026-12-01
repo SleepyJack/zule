@@ -161,9 +161,10 @@ The port is responsible for timer accuracy, reliable tick delivery, and
 synchronization between tick and application contexts. Scheduler timing depends
 on delivered ticks. The [tick timing check](#tick-timing-check) detects late,
 early, and lost ticks against the timebase, but detecting a complete loss of
-ticks requires independent monitoring, such as a watchdog, which the
-[watchdog callback](application.md#watchdog) is for: it is called from each
-tick, so ticks that stop are servicing that stops.
+ticks requires independent monitoring, such as a watchdog. The
+[watchdog callback](application.md#watchdog) is called from each tick, so an
+application that services a watchdog there stops servicing it as soon as the
+ticks stop.
 
 Task budgets must account for scheduler overhead and interrupt interference as
 well as task execution time.
