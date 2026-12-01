@@ -94,7 +94,7 @@ jobs:
       - name: Build examples for POSIX
         run: >-
           $IN_IMAGE python tools/build_presets.py --preset posix
-          examples/minimal examples/showcase examples/modes
+          examples/minimal examples/showcase examples/modes examples/trace
 
       - name: Check generated C formatting
         run: >-
@@ -108,11 +108,20 @@ jobs:
           build/examples/modes/posix/zule_modes_schedule/zule_schedule_definition.c
           build/examples/modes/posix/zule_modes_schedule/zule_task_ids.h
           build/examples/modes/posix/zule_modes_schedule/zule_schedule_ids.h
+          build/examples/trace/posix/zule_trace_schedule/zule_schedule_definition.c
+          build/examples/trace/posix/zule_trace_schedule/zule_task_ids.h
+          build/examples/trace/posix/zule_trace_schedule/zule_schedule_ids.h
 
       # What each example must do is in tools/check_examples.py, which builds it,
       # runs it, and reports what it printed; CI runs one target per step.
       - name: Run examples on POSIX
         run: $IN_IMAGE python tools/check_examples.py --target posix --no-build
+
+      # The trace example's own check: it runs the example and decodes what it
+      # wrote, so the module and the host tools are checked against each other
+      # rather than each alone. See tools/check_trace.py.
+      - name: Check the trace path end to end
+        run: $IN_IMAGE python tools/check_trace.py --no-build
 
   static:
     name: Static checks

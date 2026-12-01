@@ -49,6 +49,7 @@ the same way locally:
 ```sh
 python tools/build_presets.py zule/tests/static   # build and analyse every static preset
 python tools/check_examples.py --target posix     # build, run, and check the examples
+python tools/check_trace.py                       # run the trace example and decode its trace
 ```
 
 To add a source file to the core or a module, list it in

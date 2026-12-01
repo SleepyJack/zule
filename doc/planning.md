@@ -96,14 +96,12 @@ fault, which an application reads back and a host decodes. What is left:
   stopped, which a fault event covers only for faults. It earns its keep once a
   run is watched to its end, which is streaming: a fault trace ends at the
   fault, and a run that stops any other way has stopped recording by then.
-- **An example of the whole path**, capturing a trace of a deliberate fault,
-  exporting it, and decoding it with the
-  [trace tools](../zule/tools/trace/README.md), with CI checking the path end to
-  end rather than each half alone.
 - **Capturing from a transport**, so a trace streamed over a serial port arrives
   without an application of its own to write it to a file. That is what keeps
   the trace tools separate from the schedule tools, which every application
-  build runs: a serial dependency has no business on the build path.
+  build runs: a serial dependency has no business on the build path. It is also
+  what the [trace example](../examples/trace/README.md) needs to run on a board:
+  it writes a file, so the host is its only target.
 - **VCD output**, the waveform format that Verilog tools such as GTKWave read,
   as a second renderer beside the Chrome trace event JSON the tools already
   write. A waveform suits comparing a trace against a logic analyser or scope

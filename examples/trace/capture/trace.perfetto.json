@@ -1,0 +1,1174 @@
+{
+  "traceEvents": [
+    {
+      "name": "process_name",
+      "ph": "M",
+      "pid": 1,
+      "args": {
+        "name": "run"
+      }
+    },
+    {
+      "name": "process_sort_index",
+      "ph": "M",
+      "pid": 1,
+      "args": {
+        "sort_index": -1
+      }
+    },
+    {
+      "name": "process_name",
+      "ph": "M",
+      "pid": 2,
+      "args": {
+        "name": "schedule startup"
+      }
+    },
+    {
+      "name": "process_sort_index",
+      "ph": "M",
+      "pid": 2,
+      "args": {
+        "sort_index": 1
+      }
+    },
+    {
+      "name": "thread_name",
+      "ph": "M",
+      "pid": 2,
+      "tid": 2,
+      "args": {
+        "name": "mode_manager"
+      }
+    },
+    {
+      "name": "thread_sort_index",
+      "ph": "M",
+      "pid": 2,
+      "tid": 2,
+      "args": {
+        "sort_index": 1
+      }
+    },
+    {
+      "name": "mode_manager",
+      "cat": "task",
+      "ph": "X",
+      "ts": 40496.0,
+      "dur": 812.0,
+      "pid": 2,
+      "tid": 2,
+      "args": {
+        "schedule": "startup",
+        "window": 0,
+        "wait_us": 76.0
+      }
+    },
+    {
+      "name": "process_name",
+      "ph": "M",
+      "pid": 3,
+      "args": {
+        "name": "schedule operational"
+      }
+    },
+    {
+      "name": "process_sort_index",
+      "ph": "M",
+      "pid": 3,
+      "args": {
+        "sort_index": 2
+      }
+    },
+    {
+      "name": "thread_name",
+      "ph": "M",
+      "pid": 3,
+      "tid": 3,
+      "args": {
+        "name": "sense"
+      }
+    },
+    {
+      "name": "thread_sort_index",
+      "ph": "M",
+      "pid": 3,
+      "tid": 3,
+      "args": {
+        "sort_index": 2
+      }
+    },
+    {
+      "name": "sense",
+      "cat": "task",
+      "ph": "X",
+      "ts": 50485.0,
+      "dur": 5300.0,
+      "pid": 3,
+      "tid": 3,
+      "args": {
+        "schedule": "operational",
+        "window": 0,
+        "wait_us": 84.0
+      }
+    },
+    {
+      "name": "thread_name",
+      "ph": "M",
+      "pid": 3,
+      "tid": 1,
+      "args": {
+        "name": "control"
+      }
+    },
+    {
+      "name": "thread_sort_index",
+      "ph": "M",
+      "pid": 3,
+      "tid": 1,
+      "args": {
+        "sort_index": 0
+      }
+    },
+    {
+      "name": "control",
+      "cat": "task",
+      "ph": "X",
+      "ts": 70496.0,
+      "dur": 11941.0,
+      "pid": 3,
+      "tid": 1,
+      "args": {
+        "schedule": "operational",
+        "window": 1,
+        "wait_us": 111.0
+      }
+    },
+    {
+      "name": "thread_name",
+      "ph": "M",
+      "pid": 3,
+      "tid": 2,
+      "args": {
+        "name": "mode_manager"
+      }
+    },
+    {
+      "name": "thread_sort_index",
+      "ph": "M",
+      "pid": 3,
+      "tid": 2,
+      "args": {
+        "sort_index": 1
+      }
+    },
+    {
+      "name": "mode_manager",
+      "cat": "task",
+      "ph": "X",
+      "ts": 140407.0,
+      "dur": 785.0,
+      "pid": 3,
+      "tid": 2,
+      "args": {
+        "schedule": "operational",
+        "window": 2,
+        "wait_us": 62.0
+      }
+    },
+    {
+      "name": "sense",
+      "cat": "task",
+      "ph": "X",
+      "ts": 150449.0,
+      "dur": 5369.0,
+      "pid": 3,
+      "tid": 3,
+      "args": {
+        "schedule": "operational",
+        "window": 0,
+        "wait_us": 68.0
+      }
+    },
+    {
+      "name": "control",
+      "cat": "task",
+      "ph": "X",
+      "ts": 170494.0,
+      "dur": 12811.0,
+      "pid": 3,
+      "tid": 1,
+      "args": {
+        "schedule": "operational",
+        "window": 1,
+        "wait_us": 87.0
+      }
+    },
+    {
+      "name": "mode_manager",
+      "cat": "task",
+      "ph": "X",
+      "ts": 240983.0,
+      "dur": 813.0,
+      "pid": 3,
+      "tid": 2,
+      "args": {
+        "schedule": "operational",
+        "window": 2,
+        "wait_us": 103.0
+      }
+    },
+    {
+      "name": "sense",
+      "cat": "task",
+      "ph": "X",
+      "ts": 250964.0,
+      "dur": 5304.0,
+      "pid": 3,
+      "tid": 3,
+      "args": {
+        "schedule": "operational",
+        "window": 0,
+        "wait_us": 86.0
+      }
+    },
+    {
+      "name": "control",
+      "cat": "task",
+      "ph": "X",
+      "ts": 270459.0,
+      "dur": 13745.0,
+      "pid": 3,
+      "tid": 1,
+      "args": {
+        "schedule": "operational",
+        "window": 1,
+        "wait_us": 97.0
+      }
+    },
+    {
+      "name": "mode_manager",
+      "cat": "task",
+      "ph": "X",
+      "ts": 340448.0,
+      "dur": 871.0,
+      "pid": 3,
+      "tid": 2,
+      "args": {
+        "schedule": "operational",
+        "window": 2,
+        "wait_us": 85.0
+      }
+    },
+    {
+      "name": "sense",
+      "cat": "task",
+      "ph": "X",
+      "ts": 350520.0,
+      "dur": 5325.0,
+      "pid": 3,
+      "tid": 3,
+      "args": {
+        "schedule": "operational",
+        "window": 0,
+        "wait_us": 150.0
+      }
+    },
+    {
+      "name": "control (running at the end of the trace)",
+      "ph": "i",
+      "s": "t",
+      "ts": 370473.0,
+      "pid": 3,
+      "tid": 1
+    },
+    {
+      "name": "thread_name",
+      "ph": "M",
+      "pid": 1,
+      "tid": 1001,
+      "args": {
+        "name": "schedule"
+      }
+    },
+    {
+      "name": "thread_sort_index",
+      "ph": "M",
+      "pid": 1,
+      "tid": 1001,
+      "args": {
+        "sort_index": 0
+      }
+    },
+    {
+      "name": "run_start startup",
+      "cat": "run_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 0.0,
+      "pid": 1,
+      "tid": 1001
+    },
+    {
+      "name": "thread_name",
+      "ph": "M",
+      "pid": 1,
+      "tid": 1002,
+      "args": {
+        "name": "ticks"
+      }
+    },
+    {
+      "name": "thread_sort_index",
+      "ph": "M",
+      "pid": 1,
+      "tid": 1002,
+      "args": {
+        "sort_index": 1
+      }
+    },
+    {
+      "name": "tick_start slot 0",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 10372.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 10372.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 1",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 20498.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 20499.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 2",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 30402.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 30403.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 3",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 40419.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "release",
+      "cat": "release",
+      "ph": "i",
+      "s": "t",
+      "ts": 40420.0,
+      "pid": 2,
+      "tid": 2
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 40420.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 0",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 50401.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "schedule_switch operational",
+      "cat": "schedule_switch",
+      "ph": "i",
+      "s": "t",
+      "ts": 50401.0,
+      "pid": 1,
+      "tid": 1001
+    },
+    {
+      "name": "release",
+      "cat": "release",
+      "ph": "i",
+      "s": "t",
+      "ts": 50401.0,
+      "pid": 3,
+      "tid": 3
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 50401.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 1",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 60400.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 60401.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 2",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 70384.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "release",
+      "cat": "release",
+      "ph": "i",
+      "s": "t",
+      "ts": 70385.0,
+      "pid": 3,
+      "tid": 1
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 70385.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 3",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 80335.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 80336.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 4",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 90372.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 90372.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 5",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 100360.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 100361.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 6",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 110351.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 110352.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 7",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 120549.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 120549.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 8",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 130376.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 130377.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 9",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 140344.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "release",
+      "cat": "release",
+      "ph": "i",
+      "s": "t",
+      "ts": 140345.0,
+      "pid": 3,
+      "tid": 2
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 140345.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 0",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 150381.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "release",
+      "cat": "release",
+      "ph": "i",
+      "s": "t",
+      "ts": 150381.0,
+      "pid": 3,
+      "tid": 3
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 150381.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 1",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 160348.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 160348.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 2",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 170407.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "release",
+      "cat": "release",
+      "ph": "i",
+      "s": "t",
+      "ts": 170407.0,
+      "pid": 3,
+      "tid": 1
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 170407.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 3",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 180314.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 180314.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 4",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 190416.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 190416.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 5",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 200395.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 200395.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 6",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 210404.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 210404.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 7",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 220328.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 220329.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 8",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 230349.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 230349.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 9",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 240880.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "release",
+      "cat": "release",
+      "ph": "i",
+      "s": "t",
+      "ts": 240880.0,
+      "pid": 3,
+      "tid": 2
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 240881.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 0",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 250877.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "release",
+      "cat": "release",
+      "ph": "i",
+      "s": "t",
+      "ts": 250878.0,
+      "pid": 3,
+      "tid": 3
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 250878.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 1",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 260348.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 260348.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 2",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 270362.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "release",
+      "cat": "release",
+      "ph": "i",
+      "s": "t",
+      "ts": 270362.0,
+      "pid": 3,
+      "tid": 1
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 270362.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 3",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 280367.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 280367.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 4",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 290349.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 290350.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 5",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 300372.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 300372.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 6",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 310373.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 310373.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 7",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 320348.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 320349.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 8",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 330369.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 330369.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 9",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 340363.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "release",
+      "cat": "release",
+      "ph": "i",
+      "s": "t",
+      "ts": 340363.0,
+      "pid": 3,
+      "tid": 2
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 340363.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 0",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 350369.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "release",
+      "cat": "release",
+      "ph": "i",
+      "s": "t",
+      "ts": 350370.0,
+      "pid": 3,
+      "tid": 3
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 350370.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 1",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 360425.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 360425.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 2",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 370407.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "release",
+      "cat": "release",
+      "ph": "i",
+      "s": "t",
+      "ts": 370407.0,
+      "pid": 3,
+      "tid": 1
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 370407.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 3",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 380418.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 380419.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 4",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 390400.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_end",
+      "cat": "tick_end",
+      "ph": "i",
+      "s": "t",
+      "ts": 390400.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "tick_start slot 5",
+      "cat": "tick_start",
+      "ph": "i",
+      "s": "t",
+      "ts": 400423.0,
+      "pid": 1,
+      "tid": 1002
+    },
+    {
+      "name": "fault EXECUTION_OVERRUN",
+      "cat": "fault",
+      "ph": "i",
+      "s": "t",
+      "ts": 400424.0,
+      "pid": 1,
+      "tid": 1001
+    }
+  ],
+  "displayTimeUnit": "ms",
+  "zule": {
+    "slot_us": 10000,
+    "timebase_hz": 1000000,
+    "problems": []
+  }
+}
