@@ -57,6 +57,14 @@
 #define ZULE_CONFIG_TRACE_TASK_END 1
 #endif
 
+/* Whether a run records that it started, with the schedule it started in. It
+ * is the one event a decoder cannot do without for a file of several schedules:
+ * a window is an index into whichever schedule is active, and a trace otherwise
+ * says which only where it records a switch. */
+#ifndef ZULE_CONFIG_TRACE_RUN_START
+#define ZULE_CONFIG_TRACE_RUN_START 1
+#endif
+
 /* Whether the first fault of a run is recorded, and whether it stops recording.
  * Stopping is what keeps the run up to a fault: the ticks after one still
  * report events, which would otherwise overwrite the lead-up. Keep recording

@@ -43,6 +43,7 @@ typedef enum {
     ZULE_TRACE_TASK_START,
     ZULE_TRACE_TASK_END,
     ZULE_TRACE_FAULT,
+    ZULE_TRACE_RUN_START,
 } zule_trace_kind_t;
 
 /* An event's task_id when the event has no task of its own. Task IDs are task
@@ -61,8 +62,8 @@ typedef struct {
     uint8_t task_id;
     /* The window index, as in the schedule, whenever the event has a task;
      * otherwise what the event is about: the slot for a tick start, the
-     * schedule ID for a switch, as in zule_schedule_ids.h, the zule_result_t
-     * reason for a fault, and nothing for a tick end.
+     * schedule ID for a switch or a run start, as in zule_schedule_ids.h, the
+     * zule_result_t reason for a fault, and nothing for a tick end.
      *
      * A fault names no task, though the scheduler knows which one faulted: the
      * release or start before it names the task, and the fault handler reports

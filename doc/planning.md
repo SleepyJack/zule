@@ -92,28 +92,27 @@ fault, which an application reads back and a host decodes. What is left:
   dropping instead removes that, which is what makes a stream drainable from a
   task. The setting defaults to the rolling buffer, so adding it changes nothing
   for a fault trace.
-- **Run start and end events.** A run start gives a decoder a reference point
-  and the schedule a run began in; a run end carries the result, so a timeline
-  says why it stopped, which a fault event covers only for faults. Neither has a
-  consumer until a trace spans more than one run or is watched to its end, which
-  is streaming.
-- **A host decoder**, which turns the
-  [packets](../zule/modules/api/zule_trace.h) an application exports into a
-  timeline, reading a stream of them and rejecting any whose CRC fails. The
-  records are deliberately narrow: the slot and cycle of an event are
-  reconstructed from the timestamps, the slot length and timebase frequency each
-  packet carries, and the window boundaries in the schedule JSON.
+- **A run end event**, carrying the result, so a timeline says why a run
+  stopped, which a fault event covers only for faults. It earns its keep once a
+  run is watched to its end, which is streaming: a fault trace ends at the
+  fault, and a run that stops any other way has stopped recording by then.
 - **An example of the whole path**, capturing a trace of a deliberate fault,
-  exporting it, and decoding it on the host, with CI checking the path end to
+  exporting it, and decoding it with the
+  [trace tools](../zule/tools/trace/README.md), with CI checking the path end to
   end rather than each half alone.
-- Write the decoded trace in a format an existing viewer opens, rather than
-  building a viewer. Chrome's trace event JSON, which Perfetto's web UI reads,
-  draws each task as a labelled span on its own track and is a few lines to
-  emit. VCD, the waveform format that Verilog tools such as GTKWave read, suits
-  comparing a trace against a logic analyser capture of the same run, which the
-  GPIO toggles under
-  [task profiling](#task-profiling-and-benchmarking) produce. Both are text, and
-  neither asks anything of the target.
+- **Capturing from a transport**, so a trace streamed over a serial port arrives
+  without an application of its own to write it to a file. That is what keeps
+  the trace tools separate from the schedule tools, which every application
+  build runs: a serial dependency has no business on the build path.
+- **VCD output**, the waveform format that Verilog tools such as GTKWave read,
+  as a second renderer beside the Chrome trace event JSON the tools already
+  write. A waveform suits comparing a trace against a logic analyser or scope
+  capture of the same run, which the GPIO toggles under
+  [task profiling](#task-profiling-and-benchmarking) produce: a capture and a
+  trace can be opened in one window and lined up, which no span viewer does.
+  Each task becomes a signal that is high while it runs, and the schedule a
+  signal of its own. It is text, asks nothing of the target, and shares
+  everything up to rendering with the existing output.
 - Consider sharing a timeline renderer with the
   [schedule editor](../zule/tools/schedule/README.md#editing), showing planned
   and actual timing together.

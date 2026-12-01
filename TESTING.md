@@ -57,6 +57,20 @@ They cover loading, validation, rendering, and generation; the generation tests
 also compile the generated C with the core and run it. See the
 [schedule tool](zule/tools/schedule/README.md#development) for their layout.
 
+### Trace tool tests
+
+```sh
+cd zule/tools/trace
+python -m unittest discover -s tests -v
+```
+
+They cover reading the packets a target exports, the schedule a trace is read
+against, placing events in time, and the two renderings. The packets are built
+from the layout in [`zule_trace.h`](zule/modules/api/zule_trace.h) rather than
+by the tool, so the C that writes them and the Python that reads them are each
+checked against the format, not against one another. They need no target and no
+capture; see the [trace tool](zule/tools/trace/README.md#development).
+
 ### Examples
 
 Each [example](examples/README.md) has a preset for each target it supports.

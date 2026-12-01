@@ -92,15 +92,17 @@ static void start_run(void) {
 int main(void) {
     zule_trace_event_t events[64];
 
-    /* What the trace is, which a decoder reads rather than assumes. */
+    /* What the trace is, which a decoder reads rather than assumes. A run
+     * records that it started, so the trace holds that one event already. */
     start_run();
     zule_trace_info_t state = info();
     assert(state.capacity == (uint32_t)RING);
-    assert(state.held == 0U && !state.frozen);
+    assert(state.held == 1U && !state.frozen);
     assert(state.slot_us == definition.slot_us);
     assert(state.timebase_hz == zule_test_port_control.time_hz);
     assert((state.kinds & (1U << ZULE_TRACE_TASK_START)) != 0U);
     assert((state.kinds & (1U << ZULE_TRACE_FAULT)) != 0U);
+    assert((state.kinds & (1U << ZULE_TRACE_RUN_START)) != 0U);
 #if EVERY_EVENT
     assert((state.kinds & (1U << ZULE_TRACE_TICK_START)) != 0U);
 #else
@@ -130,7 +132,11 @@ int main(void) {
     size_t count = drain(events, 64U);
     assert(count > 0U);
 #if ZULE_CONFIG_TRACE_EVENTS >= 8
+    /* The run start comes first, naming the schedule the run began in. */
     size_t at = 0U;
+    assert(events[at].kind == ZULE_TRACE_RUN_START);
+    assert(events[at].task_id == ZULE_TRACE_NO_TASK && events[at].detail == 0U);
+    ++at;
 #if EVERY_EVENT
     assert(events[at].kind == ZULE_TRACE_TICK_START && events[at].detail == 0U);
     ++at;
@@ -190,10 +196,9 @@ int main(void) {
     assert(state.held == (uint32_t)RING);
     count = drain(events, 64U);
     assert(count == RING);
-    /* The run began with a release of the first window; what is held does not,
-     * so the beginning was overwritten rather than kept. */
-    assert(!((events[0].kind == ZULE_TRACE_TICK_TASK_RELEASE) && (events[0].task_id == 0U) &&
-             (events[0].detail == 0U)));
+    /* The run began by recording that it started; what is held does not, so the
+     * beginning was overwritten rather than kept. */
+    assert(events[0].kind != ZULE_TRACE_RUN_START);
     /* The newest event is what a cycle finishes with: its last task returning,
      * or the tick that retired the window when ticks are traced too. */
     assert((events[count - 1U].kind == ZULE_TRACE_TASK_END) ||
@@ -223,7 +228,8 @@ int main(void) {
     assert(events[named].task_id == 1U);
 #endif
 
-    /* A run keeps a frozen trace, and clears one that is still recording. */
+    /* A run keeps a frozen trace, and clears one that is still recording. A
+     * run that keeps one records nothing, its own start included. */
     start_run();
     slots(2U);
     zule_trace_freeze();
@@ -239,7 +245,9 @@ int main(void) {
     slots(2U);
     assert(info().held > 0U);
     start_run();
-    assert(info().held == 0U);
+    /* Cleared, then its own start recorded. */
+    assert(info().held == 1U);
+    assert(zule_trace_read(events, 1U) == 0U);
 
     /* A frozen trace carried into another run keeps the slot length its events
      * were recorded at, and reports the new run's once they have been read.
@@ -294,9 +302,9 @@ int main(void) {
     assert(packet[45] == ZULE_TRACE_NO_TASK);
     assert((packet[46] == 0x03U) && (packet[47] == 0x00U));
 #if EVERY_EVENT
-    assert(packet_word(packet, 28U) == 0xA90CAB25U);
+    assert(packet_word(packet, 28U) == 0xE4B55E4FU);
 #else
-    assert(packet_word(packet, 28U) == 0xF112020DU);
+    assert(packet_word(packet, 28U) == 0xBCABF767U);
 #endif
 
     /* The CRC covers the events, so one changed byte changes it. */
@@ -311,9 +319,9 @@ int main(void) {
     assert(zule_trace_pack(empty, sizeof(empty), fixed_events, 0U) == sizeof(empty));
     assert(packet_word(empty, 12U) == 0U);
 #if EVERY_EVENT
-    assert(packet_word(empty, 28U) == 0x65B205A5U);
+    assert(packet_word(empty, 28U) == 0x3689807FU);
 #else
-    assert(packet_word(empty, 28U) == 0xEB3D0246U);
+    assert(packet_word(empty, 28U) == 0xB806879CU);
 #endif
 
     /* A buffer one byte short writes nothing at all. */

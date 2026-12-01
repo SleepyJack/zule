@@ -26,7 +26,7 @@ zule_result_t zule_modules_init(const zule_schedule_definition_t *definition,
 #endif
 #if ZULE_CONFIG_MODULE_TRACE
     if (result == ZULE_RESULT_OK) {
-        result = zule_trace_init(definition);
+        result = zule_trace_init(definition, schedule_id);
     }
 #endif
 #if !ZULE_CONFIG_MODULE_TICK_TIMING && !ZULE_CONFIG_MODULE_TRACE
