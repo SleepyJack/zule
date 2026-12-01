@@ -104,14 +104,15 @@ fault, which an application reads back and a host decodes. What is left:
   without an application of its own to write it to a file. That is what keeps
   the trace tools separate from the schedule tools, which every application
   build runs: a serial dependency has no business on the build path.
-- Write the decoded trace in a format an existing viewer opens, rather than
-  building a viewer. Chrome's trace event JSON, which Perfetto's web UI reads,
-  draws each task as a labelled span on its own track and is a few lines to
-  emit. VCD, the waveform format that Verilog tools such as GTKWave read, suits
-  comparing a trace against a logic analyser capture of the same run, which the
-  GPIO toggles under
-  [task profiling](#task-profiling-and-benchmarking) produce. Both are text, and
-  neither asks anything of the target.
+- **VCD output**, the waveform format that Verilog tools such as GTKWave read,
+  as a second renderer beside the Chrome trace event JSON the tools already
+  write. A waveform suits comparing a trace against a logic analyser or scope
+  capture of the same run, which the GPIO toggles under
+  [task profiling](#task-profiling-and-benchmarking) produce: a capture and a
+  trace can be opened in one window and lined up, which no span viewer does.
+  Each task becomes a signal that is high while it runs, and the schedule a
+  signal of its own. It is text, asks nothing of the target, and shares
+  everything up to rendering with the existing output.
 - Consider sharing a timeline renderer with the
   [schedule editor](../zule/tools/schedule/README.md#editing), showing planned
   and actual timing together.
