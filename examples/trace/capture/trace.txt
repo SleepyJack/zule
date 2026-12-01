@@ -1,0 +1,126 @@
+117 events over 400.424 ms · slot 10 ms · timebase 1000000 Hz
+
+        ms  event
+     0.000  run_start       startup
+    10.372  tick_start      slot 0
+    10.372  tick_end        
+    20.498  tick_start      slot 1
+    20.499  tick_end        
+    30.402  tick_start      slot 2
+    30.403  tick_end        
+    40.419  tick_start      slot 3
+    40.420  release         mode_manager window 0 (slot 3)
+    40.420  tick_end        
+    40.496  task_start      mode_manager window 0 (slot 3)
+    41.308  task_end        mode_manager window 0 (slot 3)
+    50.401  tick_start      slot 0
+    50.401  schedule_switch operational
+    50.401  release         sense window 0 (slot 0)
+    50.401  tick_end        
+    50.485  task_start      sense window 0 (slot 0)
+    55.785  task_end        sense window 0 (slot 0)
+    60.400  tick_start      slot 1
+    60.401  tick_end        
+    70.384  tick_start      slot 2
+    70.385  release         control window 1 (slot 2)
+    70.385  tick_end        
+    70.496  task_start      control window 1 (slot 2)
+    80.335  tick_start      slot 3
+    80.336  tick_end        
+    82.437  task_end        control window 1 (slot 2)
+    90.372  tick_start      slot 4
+    90.372  tick_end        
+   100.360  tick_start      slot 5
+   100.361  tick_end        
+   110.351  tick_start      slot 6
+   110.352  tick_end        
+   120.549  tick_start      slot 7
+   120.549  tick_end        
+   130.376  tick_start      slot 8
+   130.377  tick_end        
+   140.344  tick_start      slot 9
+   140.345  release         mode_manager window 2 (slot 9)
+   140.345  tick_end        
+   140.407  task_start      mode_manager window 2 (slot 9)
+   141.192  task_end        mode_manager window 2 (slot 9)
+   150.381  tick_start      slot 0
+   150.381  release         sense window 0 (slot 0)
+   150.381  tick_end        
+   150.449  task_start      sense window 0 (slot 0)
+   155.818  task_end        sense window 0 (slot 0)
+   160.348  tick_start      slot 1
+   160.348  tick_end        
+   170.407  tick_start      slot 2
+   170.407  release         control window 1 (slot 2)
+   170.407  tick_end        
+   170.494  task_start      control window 1 (slot 2)
+   180.314  tick_start      slot 3
+   180.314  tick_end        
+   183.305  task_end        control window 1 (slot 2)
+   190.416  tick_start      slot 4
+   190.416  tick_end        
+   200.395  tick_start      slot 5
+   200.395  tick_end        
+   210.404  tick_start      slot 6
+   210.404  tick_end        
+   220.328  tick_start      slot 7
+   220.329  tick_end        
+   230.349  tick_start      slot 8
+   230.349  tick_end        
+   240.880  tick_start      slot 9
+   240.880  release         mode_manager window 2 (slot 9)
+   240.881  tick_end        
+   240.983  task_start      mode_manager window 2 (slot 9)
+   241.796  task_end        mode_manager window 2 (slot 9)
+   250.877  tick_start      slot 0
+   250.878  release         sense window 0 (slot 0)
+   250.878  tick_end        
+   250.964  task_start      sense window 0 (slot 0)
+   256.268  task_end        sense window 0 (slot 0)
+   260.348  tick_start      slot 1
+   260.348  tick_end        
+   270.362  tick_start      slot 2
+   270.362  release         control window 1 (slot 2)
+   270.362  tick_end        
+   270.459  task_start      control window 1 (slot 2)
+   280.367  tick_start      slot 3
+   280.367  tick_end        
+   284.204  task_end        control window 1 (slot 2)
+   290.349  tick_start      slot 4
+   290.350  tick_end        
+   300.372  tick_start      slot 5
+   300.372  tick_end        
+   310.373  tick_start      slot 6
+   310.373  tick_end        
+   320.348  tick_start      slot 7
+   320.349  tick_end        
+   330.369  tick_start      slot 8
+   330.369  tick_end        
+   340.363  tick_start      slot 9
+   340.363  release         mode_manager window 2 (slot 9)
+   340.363  tick_end        
+   340.448  task_start      mode_manager window 2 (slot 9)
+   341.319  task_end        mode_manager window 2 (slot 9)
+   350.369  tick_start      slot 0
+   350.370  release         sense window 0 (slot 0)
+   350.370  tick_end        
+   350.520  task_start      sense window 0 (slot 0)
+   355.845  task_end        sense window 0 (slot 0)
+   360.425  tick_start      slot 1
+   360.425  tick_end        
+   370.407  tick_start      slot 2
+   370.407  release         control window 1 (slot 2)
+   370.407  tick_end        
+   370.473  task_start      control window 1 (slot 2)
+   380.418  tick_start      slot 3
+   380.419  tick_end        
+   390.400  tick_start      slot 4
+   390.400  tick_end        
+   400.423  tick_start      slot 5
+   400.424  fault           EXECUTION_OVERRUN
+
+task             runs  longest ms  worst wait ms
+control             4      13.745          0.111
+mode_manager        4       0.871          0.103
+sense               4       5.369          0.150
+control was still running where the trace ends

@@ -9,6 +9,7 @@ purpose, and each lists the targets it runs on.
 | [`minimal`](minimal/README.md) | The smallest complete application: tasks, a fault handler, and `zule_run()`, with no optional features and no output. | `posix`, `qemu-mps2-an385` |
 | [`showcase`](showcase/README.md) | A tour of Zule's features, with task names, the tick timing check, and the modules' timing reports printed with the C library's `printf`. What [Getting started](../README.md#getting-started) runs. | `posix`, `qemu-mps2-an385` |
 | [`modes`](modes/README.md) | Operating modes as multiple schedules: a startup schedule, and a mode manager that switches to the operational one. | `posix`, `qemu-mps2-an385` |
+| [`trace`](trace/README.md) | The [trace module](../doc/modules.md#trace) end to end: a run recorded with every kind of event, a deliberate overrun that freezes it, and the trace written out for the [host tools](../zule/tools/trace/README.md). Carries a [recorded capture](trace/capture) to read without building. | `posix` |
 
 ## Targets
 

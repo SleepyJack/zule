@@ -94,7 +94,18 @@ python tools/check_examples.py --list                      # what it would check
 ```
 
 A table in the script holds what each example promises, so adding one, or an
-expectation, is an edit there. The minimal and showcase examples return only on
+expectation, is an edit there. The trace example is not in that table: what it
+promises is a trace that decodes, so it has a check of its own,
+[`tools/check_trace.py`](tools/check_trace.py), which builds and runs it, then
+decodes what it wrote with the [trace tools](zule/tools/trace/README.md) and
+checks the timeline that comes back. That is the only check that exercises the
+module and the tools against each other rather than each alone.
+
+```sh
+python tools/check_trace.py             # build, run, export, decode, check
+python tools/check_trace.py --no-build  # with the example already built
+```
+ The minimal and showcase examples return only on
 a fault, so each must still be running when its time is up; the modes example
 stops itself, so it must exit zero of its own accord, within a time that is
 there only to catch a hang.
