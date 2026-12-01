@@ -130,8 +130,16 @@ rather than the whole of it. `ZULE_CONFIG_TRACE_EVENTS` sets how many events it
 holds, each eight bytes of static storage, so the ring can be sized to the
 memory there is rather than to the next power of two. How many events a trace
 needs depends on the schedule: the default of 256 is a few dozen cycles of a
-handful of windows, or about a tenth of that with the ticks recorded, which
-[the example](../examples/trace/README.md#sizing-the-trace) works through.
+handful of windows, or about a tenth of that with the ticks recorded.
+
+The [trace example](../examples/trace/README.md) is the module end to end: a run
+with every kind of event recorded, a deliberate overrun that faults and freezes
+the trace, the events written out as packets, and a
+[worked example of sizing the ring](../examples/trace/README.md#sizing-the-trace)
+for a run. It carries a recorded run, so what a trace delivers can be seen
+without building anything:
+[`trace.perfetto.json`](../examples/trace/capture/trace.perfetto.json) opens in
+[Perfetto](https://ui.perfetto.dev)'s UI as a timeline of it.
 
 ### Freezing
 
@@ -233,19 +241,6 @@ not recorded: `info` carries the slot length and the timebase frequency, and the
 schedule JSON gives the window boundaries, which is what a host decoder needs to
 place events in a cycle. The slot length reported is the one the events held
 were recorded at, so a frozen trace carried into another run keeps its own.
-
-### The whole path
-
-The [trace example](../examples/trace/README.md) is the module end to end: a run
-with every kind of event recorded, a deliberate overrun that faults and freezes
-the trace, and the events written out as packets. It carries a recorded run, so
-what the module delivers can be seen without building anything:
-[`trace.perfetto.json`](../examples/trace/capture/trace.perfetto.json) opens in
-[Perfetto](https://ui.perfetto.dev)'s UI as a timeline of the run, and
-[`trace.txt`](../examples/trace/capture/trace.txt) is the same run as lines.
-Its README also works through [sizing the ring](../examples/trace/README.md#sizing-the-trace)
-for a run, which is the question `ZULE_CONFIG_TRACE_EVENTS` asks of every
-application.
 
 ## Structure
 
