@@ -7,8 +7,8 @@ are checked against their budgets so that faults can be easily detected
 and traced.
 
 The Zule scheduler core is designed to be very simple, with optional
-[Modules](doc/modules.md) for supporting features such as task statistics
-and scheduler event tracing.
+[Modules](doc/modules.md) for extended features such as task statistics
+gathering and scheduler event tracing.
 
 ![Schedule grid for a repeating 10-slot cycle: sense in slots 0–1, control in slots 2–4, output in slots 5–6, then idle slots.](doc/images/overview.svg)
 
@@ -18,8 +18,8 @@ and scheduler event tracing.
   at the end of it, raises a fault immediately.
 - **A schedule for each mode.** Define several schedules, such as start-up and
   operation, and switch between them at a cycle boundary while running.
-- **Modules for timing insights.** Optional modules give visibility of core and
-  task timings.
+- **Modules for timing insights.** Optional modules give visibility of task and
+  scheduler timings.
 - **Small and portable.** A C99 core with no dynamic allocation or I/O, and a
   small port API for each target.
 
