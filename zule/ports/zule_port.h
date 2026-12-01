@@ -23,6 +23,18 @@ typedef enum {
  * a scheduler fault must not be reclassified as a port failure. */
 typedef zule_result_t (*zule_port_tick_callback_t)(void);
 
+/* Zule shares most state between its execution contexts under the critical
+ * section below. A few flags it hands over without one, testing a single
+ * object of its own that one context writes and another reads, so the port's
+ * architecture must access such an object indivisibly: a load must not see
+ * half of a store, and a store must not read, modify and write the objects
+ * beside it. That holds for an aligned object of the architecture's word size
+ * or smaller on the machines Zule targets; a port for one where it does not,
+ * such as a 32-bit object on an 8-bit core, is outside this contract. Ordering
+ * is the section's, not the architecture's: whatever a flag hands over is
+ * written before the section that publishes the flag.
+ */
+
 /* Save the current exclusion state and exclude the tick ISR before
  * returning. Provide compiler ordering barriers, and hardware barriers where
  * required, so protected memory accesses cannot move outside the section.
