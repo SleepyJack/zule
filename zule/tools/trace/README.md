@@ -56,9 +56,11 @@ between each event and the one before it, which is why a trace says how long it
 covers but not when it began.
 
 `--format perfetto` writes Chrome's trace event JSON instead, which
-[Perfetto](https://ui.perfetto.dev)'s UI opens: each task becomes a track, each
-execution a span on it with its window and the wait before it, and the releases,
-switches and the fault the marks between them.
+[Perfetto](https://ui.perfetto.dev)'s UI opens: each schedule becomes a group,
+each task a track within the schedules it ran in, each execution a span on that
+track with its window and the wait before it, and the releases, switches and the
+fault the marks between them. A run that switches schedules therefore shows a
+task under each schedule it ran in.
 
 A trace names windows by index into whichever schedule was active, and says
 which: a run records the schedule it started in, and a switch records each

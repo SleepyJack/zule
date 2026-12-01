@@ -3,8 +3,9 @@
 The lines are for reading a trace where it was captured, in the order the
 scheduler reported the events, with the time of each from the trace's start.
 The JSON is Chrome's trace event format, which Perfetto's web UI reads, so a
-timeline needs no viewer of Zule's own: each task becomes a track, each
-execution a span on it, and releases and faults the marks between them.
+timeline needs no viewer of Zule's own: each schedule becomes a group, each
+task a track within the schedules it ran in, each execution a span on that
+track, and releases and faults the marks between them.
 """
 
 import json
@@ -68,23 +69,50 @@ def lines(timeline: Timeline, problems: bool = True) -> list[str]:
 def perfetto(timeline: Timeline) -> str:
     """Return the trace as Chrome trace event JSON, which Perfetto's UI reads."""
     events: list[dict] = []
-    tasks = sorted({execution.task_id for execution in timeline.executions})
-    for task_id in tasks:
-        name = next(
-            execution.task
-            for execution in timeline.executions
-            if execution.task_id == task_id
-        )
-        events.append(
-            {
-                "name": "thread_name",
-                "ph": "M",
-                "pid": 1,
-                "tid": task_id + 1,
-                "args": {"name": name},
-            }
-        )
+
+    # Chrome's format groups threads under processes, which the UI names and
+    # folds: a schedule is the group here, and a task running in it a track
+    # within that group, so a run that switches schedules shows its tasks
+    # under each schedule they ran in.
+    processes: dict[str, int] = {}
+
+    def process(name: str) -> int:
+        if name not in processes:
+            processes[name] = len(processes) + 1
+            events.append(
+                {
+                    "name": "process_name",
+                    "ph": "M",
+                    "pid": processes[name],
+                    "args": {"name": f"schedule {name}"},
+                }
+            )
+        return processes[name]
+
+    named: set[tuple[int, int]] = set()
+
+    def track(schedule: str, task_id: int, task: str) -> tuple[int, int]:
+        pid = process(schedule)
+        tid = task_id + 1
+        if (pid, tid) not in named:
+            named.add((pid, tid))
+            events.append(
+                {
+                    "name": "thread_name",
+                    "ph": "M",
+                    "pid": pid,
+                    "tid": tid,
+                    "args": {"name": task},
+                }
+            )
+        return pid, tid
+
+    # The schedule the run began in leads, whether or not it ran a task first.
+    if timeline.moments:
+        process(timeline.moments[0].schedule)
+
     for execution in timeline.executions:
+        pid, tid = track(execution.schedule, execution.task_id, execution.task)
         if execution.duration_us is None:
             # A task that never ended has no span; it is marked where it began.
             events.append(
@@ -93,8 +121,8 @@ def perfetto(timeline: Timeline) -> str:
                     "ph": "i",
                     "s": "t",
                     "ts": execution.start_us,
-                    "pid": 1,
-                    "tid": execution.task_id + 1,
+                    "pid": pid,
+                    "tid": tid,
                 }
             )
             continue
@@ -105,8 +133,8 @@ def perfetto(timeline: Timeline) -> str:
                 "ph": "X",
                 "ts": execution.start_us,
                 "dur": execution.duration_us,
-                "pid": 1,
-                "tid": execution.task_id + 1,
+                "pid": pid,
+                "tid": tid,
                 "args": {
                     "schedule": execution.schedule,
                     "window": execution.window,
@@ -116,6 +144,7 @@ def perfetto(timeline: Timeline) -> str:
         )
     for moment in timeline.moments:
         if moment.event.kind_name in ("run_start", "release", "schedule_switch", "fault"):
+            pid = process(moment.schedule)
             events.append(
                 {
                     "name": f"{moment.event.kind_name} {moment.task or moment.note}".strip(),
@@ -123,7 +152,7 @@ def perfetto(timeline: Timeline) -> str:
                     "ph": "i",
                     "s": "g",
                     "ts": moment.us,
-                    "pid": 1,
+                    "pid": pid,
                     "tid": (moment.event.task_id + 1) if moment.event.has_task else 0,
                 }
             )

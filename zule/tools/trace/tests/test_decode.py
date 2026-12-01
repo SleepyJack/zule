@@ -225,7 +225,45 @@ class RenderingTests(unittest.TestCase):
         self.assertIn("release sense", names)
         self.assertIn("fault DISPATCH_MISSED", names)
         threads = [event for event in document["traceEvents"] if event["ph"] == "M"]
-        self.assertEqual(threads[0]["args"]["name"], "sense")
+        self.assertEqual(threads[0]["args"]["name"], "schedule operational")
+        self.assertEqual(threads[1]["args"]["name"], "sense")
+
+    def test_perfetto_groups_each_schedule_s_tasks_under_a_named_process(self):
+        """A run that switches schedules shows a task under each one it ran in."""
+        keep, path = written(MODES)
+        with keep:
+            read = packets.read(
+                packet(
+                    [
+                        (0, RUN_START, packets.NO_TASK, 1),
+                        (10, TASK_START, 1, 0),
+                        (20, TASK_END, 1, 0),
+                        (30, SWITCH, packets.NO_TASK, 0),
+                        (40, TASK_START, 1, 2),
+                        (50, TASK_END, 1, 2),
+                    ],
+                    timebase_hz=1000000,
+                )
+            )
+            decoded = timeline.build(read.packets, schedule.load(path), 1)
+        document = json.loads(rendering.perfetto(decoded))
+        processes = {
+            event["pid"]: event["args"]["name"]
+            for event in document["traceEvents"]
+            if event["name"] == "process_name"
+        }
+        self.assertEqual(set(processes.values()), {"schedule startup", "schedule operational"})
+        # The run's own schedule leads, and each span sits in the one it ran in.
+        self.assertEqual(processes[1], "schedule startup")
+        spans = [event for event in document["traceEvents"] if event["ph"] == "X"]
+        self.assertEqual(
+            [(processes[span["pid"]], span["args"]["window"]) for span in spans],
+            [("schedule startup", 0), ("schedule operational", 2)],
+        )
+        # The same task keeps its track number in both groups.
+        self.assertEqual({span["tid"] for span in spans}, {2})
+        named = [event for event in document["traceEvents"] if event["name"] == "thread_name"]
+        self.assertEqual([event["args"]["name"] for event in named], ["mode_manager", "mode_manager"])
 
 
 class CommandTests(unittest.TestCase):
