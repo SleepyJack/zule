@@ -6,8 +6,9 @@ The JSON is Chrome's trace event format, which Perfetto's web UI reads, so a
 timeline needs no viewer of Zule's own: each schedule becomes a group, each
 task a track within the schedules it ran in, and each execution a span on that
 track, with its release marked on the same track. What belongs to the run
-rather than to one schedule — the start, the switches, a fault, the ticks —
-goes in a group of its own, which leads the schedules.
+rather than to one schedule — the start, the switches, a fault, and the ticks,
+each a span of its processing — goes in a group of its own, which leads the
+schedules.
 """
 
 import json
@@ -74,9 +75,10 @@ _SCHEDULE_TRACK = 1001
 _TICK_TRACK = 1002
 
 # Events that belong to the run rather than to a task or a schedule: where they
-# happened is the whole run, so they sit outside every schedule's group.
+# happened is the whole run, so they sit outside every schedule's group. The
+# tick events are not among them because they are drawn as spans, a tick's
+# start and end being the two ends of its processing.
 _RUN_EVENTS = ("run_start", "schedule_switch", "fault")
-_TICK_EVENTS = ("tick_start", "tick_end")
 
 
 def perfetto(timeline: Timeline) -> str:
@@ -179,6 +181,37 @@ def perfetto(timeline: Timeline) -> str:
             }
         )
 
+    for tick in timeline.ticks:
+        # A tick is a span of its own, from its start to the end of the
+        # scheduler's processing, which is what the two events bracket. Drawn
+        # as marks they land on top of each other, since a tick's processing
+        # is usually shorter than the timebase can tell.
+        pid, tid = track(run_group(), _TICK_TRACK, "ticks", 1)
+        if tick.duration_us is None:
+            events.append(
+                {
+                    "name": f"tick slot {tick.slot} (the trace ends in it)",
+                    "ph": "i",
+                    "s": "t",
+                    "ts": tick.start_us,
+                    "pid": pid,
+                    "tid": tid,
+                }
+            )
+            continue
+        events.append(
+            {
+                "name": f"slot {tick.slot}",
+                "cat": "tick",
+                "ph": "X",
+                "ts": tick.start_us,
+                "dur": tick.duration_us,
+                "pid": pid,
+                "tid": tid,
+                "args": {"slot": tick.slot},
+            }
+        )
+
     for moment in timeline.moments:
         kind = moment.event.kind_name
         if kind == "release":
@@ -189,12 +222,8 @@ def perfetto(timeline: Timeline) -> str:
         elif kind in _RUN_EVENTS:
             pid, tid = track(run_group(), _SCHEDULE_TRACK, "schedule", 0)
             name = f"{kind} {moment.note}".strip()
-        elif kind in _TICK_EVENTS:
-            # Only a build that records ticks has this track, which is why it
-            # does not crowd the common case: those events are off by default.
-            pid, tid = track(run_group(), _TICK_TRACK, "ticks", 1)
-            name = f"{kind} {moment.note}".strip()
         else:
+            # The ticks are drawn above, as spans rather than as marks.
             continue
         events.append(
             {

@@ -65,7 +65,10 @@ Marks go where what they are about is. A release is on the track of the task it
 released, before the span it precedes. What belongs to the run rather than to
 one schedule is in a group named `run`, which leads the schedules: the start,
 the schedule switches and a fault on its `schedule` track, and the ticks, which
-a build records only if it is configured to, on its `ticks` track.
+a build records only if it is configured to, on its `ticks` track. A tick is a
+span there, from its start to the end of its processing, the way an execution
+is: drawn as two marks they land on top of each other, a tick's processing
+being shorter than most timebases can tell.
 
 A span's duration is what the target's timebase measured, so a task shorter than
 one count reads as zero, and Perfetto draws it as a mark rather than a bar. That

@@ -56,8 +56,9 @@ can be read without building anything:
 - [`trace.ztrc`](capture/trace.ztrc): the packets the application wrote.
 - [`trace.perfetto.json`](capture/trace.perfetto.json): the same run decoded,
   which [Perfetto](https://ui.perfetto.dev)'s UI opens. The `run` group holds
-  the run's own events and the ticks; each schedule's group holds the tasks
-  that ran in it, with `mode_manager` under both schedules it ran in.
+  the run's own events, and a span for each tick's processing; each schedule's
+  group holds the tasks that ran in it, with `mode_manager` under both
+  schedules it ran in.
 - [`trace.txt`](capture/trace.txt): the same run as lines, which starts:
 
 ```

@@ -76,6 +76,20 @@ class Execution:
         return None if self.released_us is None else (self.start_us - self.released_us)
 
 
+@dataclass(frozen=True)
+class Tick:
+    """One tick, from its start to the end of its processing."""
+
+    slot: int
+    start_us: float
+    # None for the tick a fault ended, which never reported its end.
+    end_us: float | None
+
+    @property
+    def duration_us(self) -> float | None:
+        return None if self.end_us is None else (self.end_us - self.start_us)
+
+
 @dataclass
 class Timeline:
     """What a trace says, ready to render."""
@@ -84,6 +98,7 @@ class Timeline:
     timebase_hz: int
     moments: list[Moment] = field(default_factory=list)
     executions: list[Execution] = field(default_factory=list)
+    ticks: list[Tick] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
 
     @property
@@ -116,6 +131,10 @@ def build(packets: list[Packet], schedule: Schedule, started_in: int = 0) -> Tim
     # The last release and start seen for each task, to pair with what follows.
     released: dict[int, float] = {}
     running: dict[int, Execution] = {}
+    # The tick being processed, which its end closes. A tick's processing is
+    # what the scheduler did before the application ran, so it is a span like
+    # an execution rather than two marks.
+    ticking: Tick | None = None
 
     for event in events:
         if previous is not None:
@@ -164,7 +183,17 @@ def build(packets: list[Packet], schedule: Schedule, started_in: int = 0) -> Tim
             Moment(us, event, active, task, window, start_slot, note)
         )
 
-        if event.kind_name == "release":
+        if event.kind_name == "tick_start":
+            if ticking is not None:
+                timeline.ticks.append(ticking)
+            ticking = Tick(slot=event.detail, start_us=us, end_us=None)
+        elif event.kind_name == "tick_end":
+            if ticking is None:
+                timeline.problems.append("a tick ended without a start in the trace")
+            else:
+                timeline.ticks.append(Tick(ticking.slot, ticking.start_us, us))
+                ticking = None
+        elif event.kind_name == "release":
             released[event.task_id] = us
         elif event.kind_name == "task_start":
             running[event.task_id] = Execution(
@@ -193,8 +222,11 @@ def build(packets: list[Packet], schedule: Schedule, started_in: int = 0) -> Tim
                     )
                 )
 
-    # A task running when the trace stopped, which is what a fault leaves.
+    # A task running, or a tick being processed, when the trace stopped, which
+    # is what a fault leaves.
     for started in running.values():
         timeline.executions.append(started)
+    if ticking is not None:
+        timeline.ticks.append(ticking)
     timeline.executions.sort(key=lambda execution: execution.start_us)
     return timeline

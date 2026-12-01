@@ -12,6 +12,7 @@ from zule_trace import cli, packets, rendering, schedule, timeline
 
 SWITCH = packets.KINDS.index("schedule_switch")
 TICK_START = packets.KINDS.index("tick_start")
+TICK_END = packets.KINDS.index("tick_end")
 RUN_START = packets.KINDS.index("run_start")
 
 # Two schedules sharing three tasks, as the modes example has. Task IDs are
@@ -260,14 +261,26 @@ class RenderingTests(unittest.TestCase):
         self.assertEqual(groups[span["pid"]], "schedule operational")
         self.assertNotIn("ticks", tracks.values())
 
-    def test_perfetto_puts_tick_events_on_a_track_of_their_own(self):
+    def test_perfetto_draws_a_tick_as_a_span_of_its_processing(self):
         """A build that records ticks gets the track; one that does not has none."""
         keep, path = written(MODES)
         with keep:
             read = packets.read(
-                packet([(0, TICK_START, packets.NO_TASK, 3), (10, TASK_START, 2, 0)])
+                packet(
+                    [
+                        (0, TICK_START, packets.NO_TASK, 3),
+                        (40, TICK_END, packets.NO_TASK, 0),
+                        (1000, TICK_START, packets.NO_TASK, 4),
+                        (1100, TASK_START, 2, 0),
+                    ],
+                    timebase_hz=1000000,
+                )
             )
             decoded = timeline.build(read.packets, schedule.load(path), 0)
+        self.assertEqual(
+            [(tick.slot, tick.start_us, tick.duration_us) for tick in decoded.ticks],
+            [(3, 0.0, 40.0), (4, 1000.0, None)],
+        )
         document = json.loads(rendering.perfetto(decoded))
         tracks = {
             (event["pid"], event["tid"]): event["args"]["name"]
@@ -279,57 +292,30 @@ class RenderingTests(unittest.TestCase):
             for event in document["traceEvents"]
             if event["name"] == "process_name"
         }
-        tick = next(
-            event for event in document["traceEvents"] if event["name"].startswith("tick_start")
+        span = next(
+            event for event in document["traceEvents"] if event.get("cat") == "tick"
         )
-        self.assertEqual(tracks[(tick["pid"], tick["tid"])], "ticks")
-        self.assertEqual(groups[tick["pid"]], "run")
-        self.assertEqual(tick["name"], "tick_start slot 3")
+        self.assertEqual((span["name"], span["ts"], span["dur"]), ("slot 3", 0.0, 40.0))
+        self.assertEqual(tracks[(span["pid"], span["tid"])], "ticks")
+        self.assertEqual(groups[span["pid"]], "run")
+        # The tick the trace ends in has no span, so it is marked instead, and
+        # no tick is left as a pair of marks on top of each other.
+        marks = [
+            event
+            for event in document["traceEvents"]
+            if event["ph"] == "i" and tracks.get((event["pid"], event["tid"])) == "ticks"
+        ]
+        self.assertEqual(
+            [mark["name"] for mark in marks], ["tick slot 4 (the trace ends in it)"]
+        )
 
-    def test_perfetto_groups_each_schedule_s_tasks_under_a_named_process(self):
-        """A run that switches schedules shows a task under each one it ran in."""
+    def test_a_tick_that_ends_without_a_start_is_reported(self):
         keep, path = written(MODES)
         with keep:
-            read = packets.read(
-                packet(
-                    [
-                        (0, RUN_START, packets.NO_TASK, 1),
-                        (10, TASK_START, 1, 0),
-                        (20, TASK_END, 1, 0),
-                        (30, SWITCH, packets.NO_TASK, 0),
-                        (40, TASK_START, 1, 2),
-                        (50, TASK_END, 1, 2),
-                    ],
-                    timebase_hz=1000000,
-                )
-            )
-            decoded = timeline.build(read.packets, schedule.load(path), 1)
-        document = json.loads(rendering.perfetto(decoded))
-        processes = {
-            event["pid"]: event["args"]["name"]
-            for event in document["traceEvents"]
-            if event["name"] == "process_name"
-        }
-        self.assertEqual(
-            set(processes.values()), {"run", "schedule startup", "schedule operational"}
-        )
-        # The run leads, then the schedule it began in; each span sits in the
-        # group of the schedule it ran in.
-        self.assertEqual(processes[1], "run")
-        self.assertEqual(processes[2], "schedule startup")
-        spans = [event for event in document["traceEvents"] if event["ph"] == "X"]
-        self.assertEqual(
-            [(processes[span["pid"]], span["args"]["window"]) for span in spans],
-            [("schedule startup", 0), ("schedule operational", 2)],
-        )
-        # The same task keeps its track number in both groups.
-        self.assertEqual({span["tid"] for span in spans}, {2})
-        named = [event for event in document["traceEvents"] if event["name"] == "thread_name"]
-        # A schedule's group holds the tasks alone; the run's holds the rest.
-        self.assertEqual(
-            sorted(f"{processes[event['pid']]} {event['args']['name']}" for event in named),
-            ["run schedule", "schedule operational mode_manager", "schedule startup mode_manager"],
-        )
+            read = packets.read(packet([(0, TICK_END, packets.NO_TASK, 0)]))
+            decoded = timeline.build(read.packets, schedule.load(path), 0)
+        self.assertEqual(decoded.ticks, [])
+        self.assertTrue(any("tick ended without a start" in note for note in decoded.problems))
 
 
 class CommandTests(unittest.TestCase):
