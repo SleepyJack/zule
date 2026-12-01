@@ -72,14 +72,6 @@ tools and configurations.
 
 - Add idle start and end events only when a consumer needs them, since they
   fire on every dispatch loop iteration.
-- Add zule_timebase_get(), reading the timebase in the counts and clock that
-  hook timestamps use. An application has no way to read that clock: the only
-  timestamps it sees are the ones hooks hand it, so it cannot place its own
-  logging against them, or time anything itself between hook events. It is also
-  what a task needs to spend a given time portably, which the
-  [trace example](../examples/trace/README.md) does with `nanosleep()` and so
-  cannot do on a board; see
-  [the trace example on a target](#trace-module).
 
 ## Trace module
 
@@ -114,8 +106,8 @@ fault, which an application reads back and a host decodes. What is left:
   check compares against rather than one recorded run to link to. Exporting
   needs nothing new — the board support links rdimon, so the example's
   `fopen()` reaches the host filesystem over semihosting — and what it does
-  need is zule_timebase_get() under [hooks and modules](#hooks-and-modules), to
-  spend a window's time without `nanosleep()`. The host target stays, since it
+  need is [`zule_timebase_get()`](application.md#reading-the-timebase), to spend
+  a window's time without `nanosleep()`. The host target stays, since it
   is how the example runs without an Arm toolchain, and both targets keep one
   `slot_us`: shortening it to embedded scale would risk the host's scheduling
   jitter faulting the wrong task, which is a decision to take when the target
