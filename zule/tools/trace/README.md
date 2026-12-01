@@ -57,10 +57,18 @@ covers but not when it began.
 
 `--format perfetto` writes Chrome's trace event JSON instead, which
 [Perfetto](https://ui.perfetto.dev)'s UI opens: each schedule becomes a group,
-each task a track within the schedules it ran in, each execution a span on that
-track with its window and the wait before it, and the releases, switches and the
-fault the marks between them. A run that switches schedules therefore shows a
-task under each schedule it ran in.
+each task a track within the schedules it ran in, and each execution a span on
+that track with its window and the wait before it. A run that switches schedules
+therefore shows a task under each schedule it ran in.
+
+Marks go where what they are about is. A release is on the track of the task it
+released, before the span it precedes. The run's own events — the start, the
+schedule switches, a fault — are on a track named `schedule`, and the ticks,
+which a build records only if it is configured to, on one named `ticks`.
+
+A span's duration is what the target's timebase measured, so a task shorter than
+one count reads as zero, and Perfetto draws it as a mark rather than a bar. That
+is a resolution to raise on the target, not a missing event.
 
 A trace names windows by index into whichever schedule was active, and says
 which: a run records the schedule it started in, and a switch records each
