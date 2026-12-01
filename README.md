@@ -1,25 +1,29 @@
 # Zule
 
 Zule is a lightweight, static task scheduler for C applications where
-predictable timing is critical. Every task runs in a fixed
-window of a repeating cycle. The schedule is defined ahead of time and checked
-before the application is built, so its timing can be reviewed and reasoned about.
+predictable timing is critical. Every task runs in a bounded window 
+within a repeating cycle. The schedule is fixed and tasks' execution times
+are checked against their budgets so that faults can be easily detected
+and traced.
+
+The Zule scheduler core is designed to be very simple, with optional
+[Modules](doc/modules.md) for supporting features such as task statistics
+and scheduler event tracing.
 
 ![Schedule grid for a repeating 10-slot cycle: sense in slots 0–1, control in slots 2–4, output in slots 5–6, then idle slots.](doc/images/overview.svg)
 
 - **Fixed, offline-checked timing.** The schedule is a JSON file, validated and
   turned into C at build time.
-- **A schedule for each mode.** Define several schedules, such as start-up and
-  operation, and switch between them at a cycle boundary while running.
 - **Overruns are caught.** A task that misses its window, or is still running
   at the end of it, raises a fault immediately.
-- **No preemption between tasks.** Tasks run one after another, so data shared
-  between tasks needs no locking.
+- **A schedule for each mode.** Define several schedules, such as start-up and
+  operation, and switch between them at a cycle boundary while running.
+- **Modules for timing insights.** Optional modules give visibility of core and
+  task timings.
 - **Small and portable.** A C99 core with no dynamic allocation or I/O, and a
   small port API for each target.
 
-Zule is pre-release, and its interfaces may still change. A POSIX port supports
-development on Linux; embedded ports are planned.
+Zule is pre-release, and its interfaces may still change.
 
 ## Getting started
 
