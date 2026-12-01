@@ -5,9 +5,9 @@ scheduler reported the events, with the time of each from the trace's start.
 The JSON is Chrome's trace event format, which Perfetto's web UI reads, so a
 timeline needs no viewer of Zule's own: each schedule becomes a group, each
 task a track within the schedules it ran in, and each execution a span on that
-track, with its release marked on the same track. What is about the run rather
-than a task — the start, the switches, a fault — goes on a track of the
-schedule's own, and the ticks, where a build records them, on another.
+track, with its release marked on the same track. What belongs to the run
+rather than to one schedule — the start, the switches, a fault, the ticks —
+goes in a group of its own, which leads the schedules.
 """
 
 import json
@@ -68,14 +68,14 @@ def lines(timeline: Timeline, problems: bool = True) -> list[str]:
     return drawn
 
 
-# Tracks of a schedule's group that are not a task. A task's track is its ID
-# plus one, and an ID is a byte, so these are above any of them.
+# Tracks of the run's group. A task's track is its ID plus one, and an ID is a
+# byte, so these are above any of them.
 _SCHEDULE_TRACK = 1001
 _TICK_TRACK = 1002
 
-# Events placed on the schedule's own track: the few that are about the run
-# rather than about one task.
-_SCHEDULE_EVENTS = ("run_start", "schedule_switch", "fault")
+# Events that belong to the run rather than to a task or a schedule: where they
+# happened is the whole run, so they sit outside every schedule's group.
+_RUN_EVENTS = ("run_start", "schedule_switch", "fault")
 _TICK_EVENTS = ("tick_start", "tick_end")
 
 
@@ -84,31 +84,44 @@ def perfetto(timeline: Timeline) -> str:
     events: list[dict] = []
 
     # Chrome's format groups threads under processes, which the UI names and
-    # folds: a schedule is the group here, and a task running in it a track
+    # folds: a schedule is a group here, and a task running in it a track
     # within that group, so a run that switches schedules shows its tasks
-    # under each schedule they ran in. Beside the tasks, a schedule's group
-    # holds a track for the run's own events and, where the build records
-    # them, one for the ticks, so neither crowds a task's row.
+    # under each schedule they ran in. The run's own events belong to no one
+    # schedule, so they have a group of their own, which leads the others.
     processes: dict[str, int] = {}
 
-    def process(name: str) -> int:
-        if name not in processes:
-            processes[name] = len(processes) + 1
+    def process(key: str, label: str, sort: int) -> int:
+        if key not in processes:
+            processes[key] = len(processes) + 1
             events.append(
                 {
                     "name": "process_name",
                     "ph": "M",
-                    "pid": processes[name],
-                    "args": {"name": f"schedule {name}"},
+                    "pid": processes[key],
+                    "args": {"name": label},
                 }
             )
-        return processes[name]
+            events.append(
+                {
+                    "name": "process_sort_index",
+                    "ph": "M",
+                    "pid": processes[key],
+                    "args": {"sort_index": sort},
+                }
+            )
+        return processes[key]
+
+    # Keyed apart from the schedules, which a schedule named "run" would meet.
+    def run_group() -> int:
+        return process("\0run", "run", -1)
+
+    def schedule_group(name: str) -> int:
+        return process(name, f"schedule {name}", len(processes))
 
     named: set[tuple[int, int]] = set()
 
-    def track(schedule: str, tid: int, name: str, sort: int) -> tuple[int, int]:
-        """Name a track within a schedule's group, once, and return where it is."""
-        pid = process(schedule)
+    def track(pid: int, tid: int, name: str, sort: int) -> tuple[int, int]:
+        """Name a track within a group, once, and return where it is."""
         if (pid, tid) not in named:
             named.add((pid, tid))
             events.append(
@@ -126,11 +139,13 @@ def perfetto(timeline: Timeline) -> str:
         return pid, tid
 
     def task_track(schedule: str, task_id: int, task: str) -> tuple[int, int]:
-        return track(schedule, task_id + 1, task, task_id)
+        return track(schedule_group(schedule), task_id + 1, task, task_id)
 
-    # The schedule the run began in leads, whether or not it ran a task first.
+    # The run leads, and after it the schedule it began in, whether or not that
+    # schedule ran a task first.
     if timeline.moments:
-        process(timeline.moments[0].schedule)
+        run_group()
+        schedule_group(timeline.moments[0].schedule)
 
     for execution in timeline.executions:
         pid, tid = task_track(execution.schedule, execution.task_id, execution.task)
@@ -171,13 +186,13 @@ def perfetto(timeline: Timeline) -> str:
             # is, so the wait before a run is one glance rather than two.
             pid, tid = task_track(moment.schedule, moment.event.task_id, moment.task)
             name = kind
-        elif kind in _SCHEDULE_EVENTS:
-            pid, tid = track(moment.schedule, _SCHEDULE_TRACK, "schedule", -2)
+        elif kind in _RUN_EVENTS:
+            pid, tid = track(run_group(), _SCHEDULE_TRACK, "schedule", 0)
             name = f"{kind} {moment.note}".strip()
         elif kind in _TICK_EVENTS:
             # Only a build that records ticks has this track, which is why it
             # does not crowd the common case: those events are off by default.
-            pid, tid = track(moment.schedule, _TICK_TRACK, "ticks", -1)
+            pid, tid = track(run_group(), _TICK_TRACK, "ticks", 1)
             name = f"{kind} {moment.note}".strip()
         else:
             continue

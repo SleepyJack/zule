@@ -226,8 +226,8 @@ class RenderingTests(unittest.TestCase):
         self.assertIn("fault DISPATCH_MISSED", marks)
         # Every mark is scoped to the track it is on, not to the whole trace.
         self.assertEqual({mark["s"] for mark in marks.values()}, {"t"})
-        threads = [event for event in document["traceEvents"] if event["name"] == "process_name"]
-        self.assertEqual(threads[0]["args"]["name"], "schedule operational")
+        groups = [event for event in document["traceEvents"] if event["name"] == "process_name"]
+        self.assertEqual([group["args"]["name"] for group in groups], ["run", "schedule operational"])
 
     def test_perfetto_puts_a_release_on_the_track_of_the_task_it_released(self):
         document = json.loads(rendering.perfetto(self.decoded()))
@@ -238,8 +238,13 @@ class RenderingTests(unittest.TestCase):
         self.assertEqual((release["pid"], release["tid"]), (span["pid"], span["tid"]))
         self.assertLess(release["ts"], span["ts"])
 
-    def test_perfetto_puts_the_run_s_own_events_on_a_track_of_their_own(self):
+    def test_perfetto_puts_the_run_s_own_events_in_a_group_of_their_own(self):
         document = json.loads(rendering.perfetto(self.decoded()))
+        groups = {
+            event["pid"]: event["args"]["name"]
+            for event in document["traceEvents"]
+            if event["name"] == "process_name"
+        }
         tracks = {
             (event["pid"], event["tid"]): event["args"]["name"]
             for event in document["traceEvents"]
@@ -249,6 +254,10 @@ class RenderingTests(unittest.TestCase):
             event for event in document["traceEvents"] if event["name"].startswith("fault")
         )
         self.assertEqual(tracks[(fault["pid"], fault["tid"])], "schedule")
+        self.assertEqual(groups[fault["pid"]], "run")
+        # The schedule's group holds the task that ran in it, and nothing else.
+        span = next(event for event in document["traceEvents"] if event["ph"] == "X")
+        self.assertEqual(groups[span["pid"]], "schedule operational")
         self.assertNotIn("ticks", tracks.values())
 
     def test_perfetto_puts_tick_events_on_a_track_of_their_own(self):
@@ -265,10 +274,16 @@ class RenderingTests(unittest.TestCase):
             for event in document["traceEvents"]
             if event["name"] == "thread_name"
         }
+        groups = {
+            event["pid"]: event["args"]["name"]
+            for event in document["traceEvents"]
+            if event["name"] == "process_name"
+        }
         tick = next(
             event for event in document["traceEvents"] if event["name"].startswith("tick_start")
         )
         self.assertEqual(tracks[(tick["pid"], tick["tid"])], "ticks")
+        self.assertEqual(groups[tick["pid"]], "run")
         self.assertEqual(tick["name"], "tick_start slot 3")
 
     def test_perfetto_groups_each_schedule_s_tasks_under_a_named_process(self):
@@ -295,9 +310,13 @@ class RenderingTests(unittest.TestCase):
             for event in document["traceEvents"]
             if event["name"] == "process_name"
         }
-        self.assertEqual(set(processes.values()), {"schedule startup", "schedule operational"})
-        # The run's own schedule leads, and each span sits in the one it ran in.
-        self.assertEqual(processes[1], "schedule startup")
+        self.assertEqual(
+            set(processes.values()), {"run", "schedule startup", "schedule operational"}
+        )
+        # The run leads, then the schedule it began in; each span sits in the
+        # group of the schedule it ran in.
+        self.assertEqual(processes[1], "run")
+        self.assertEqual(processes[2], "schedule startup")
         spans = [event for event in document["traceEvents"] if event["ph"] == "X"]
         self.assertEqual(
             [(processes[span["pid"]], span["args"]["window"]) for span in spans],
@@ -306,10 +325,10 @@ class RenderingTests(unittest.TestCase):
         # The same task keeps its track number in both groups.
         self.assertEqual({span["tid"] for span in spans}, {2})
         named = [event for event in document["traceEvents"] if event["name"] == "thread_name"]
-        # Each group holds the task that ran in it and the run's own track.
+        # A schedule's group holds the tasks alone; the run's holds the rest.
         self.assertEqual(
-            sorted(f"{event['pid']} {event['args']['name']}" for event in named),
-            ["1 mode_manager", "1 schedule", "2 mode_manager", "2 schedule"],
+            sorted(f"{processes[event['pid']]} {event['args']['name']}" for event in named),
+            ["run schedule", "schedule operational mode_manager", "schedule startup mode_manager"],
         )
 
 
