@@ -99,11 +99,15 @@ promises is a trace that decodes, so it has a check of its own,
 [`tools/check_trace.py`](tools/check_trace.py), which builds and runs it, then
 decodes what it wrote with the [trace tools](zule/tools/trace/README.md) and
 checks the timeline that comes back. That is the only check that exercises the
-module and the tools against each other rather than each alone.
+module and the tools against each other rather than each alone. It covers each
+of the example's targets, running a target build in QEMU the way
+`check_examples.py` does, so the module is held to the same timeline on a board
+as on the host.
 
 ```sh
-python tools/check_trace.py             # build, run, export, decode, check
-python tools/check_trace.py --no-build  # with the example already built
+python tools/check_trace.py                            # every target
+python tools/check_trace.py --target posix             # one target
+python tools/check_trace.py --target posix --no-build  # already built
 ```
  The minimal and showcase examples return only on
 a fault, so each must still be running when its time is up; the modes example

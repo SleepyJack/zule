@@ -89,6 +89,21 @@ zule_result_t zule_terminate(void) {
 uint32_t zule_timebase_hz(void) {
     return zule_port_time_hz();
 }
+
+zule_result_t zule_timebase_get(uint32_t *counts) {
+    zule_result_t result = ZULE_RESULT_NOT_INITIALIZED;
+    if (counts == NULL) {
+        result = ZULE_RESULT_INVALID_CONFIG;
+    } else if (running) {
+        /* The port's count is valid from tick init until tick stop, which is
+         * within a run; nothing of the application's runs outside one. */
+        *counts = zule_port_time_get();
+        result = ZULE_RESULT_OK;
+    } else {
+        /* Not running: *counts is left as it was. */
+    }
+    return result;
+}
 #endif
 
 zule_result_t zule_run(void) {

@@ -22,6 +22,10 @@ zule_add_test_config(zule_test_config_hooks
     ZULE_CONFIG_USER_HOOK_TASK_END=1)
 zule_add_test(zule_hooks zule_hook_test.c zule_test_config_hooks)
 
+# The timebase read, which needs the timebase and nothing else.
+zule_add_test_config(zule_test_config_timebase ZULE_CONFIG_TIMEBASE=1)
+zule_add_test(zule_timebase zule_timebase_test.c zule_test_config_timebase)
+
 # Schedule switching with the hooks that show its order among tick events.
 zule_add_test_config(zule_test_config_switch_hooks
     ZULE_CONFIG_TIMEBASE=1

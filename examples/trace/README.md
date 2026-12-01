@@ -13,11 +13,13 @@ application records, exports, and the host decodes.
   default, because they are the bulk of a trace; this example turns them on to
   show the whole picture once.
 - [`main.c`](main.c): the run starts in `startup` and switches to
-  `operational`. The tasks sleep for plausible, uneven times, so the timeline
-  has something to show. After three operational cycles the mode manager arms
-  an overrun, and the next `control` run takes 42 ms of its 30 ms budget, so
-  the window ends under it. That faults, which freezes the trace, and `main()`
-  reads the events and writes them as packets.
+  `operational`. The tasks hold their windows for plausible, uneven times, so
+  the timeline has something to show, watching
+  [`zule_timebase_get()`](../../doc/application.md#reading-the-timebase) rather
+  than sleeping, which a board cannot do. After three operational cycles the
+  mode manager arms an overrun, and the next `control` run takes 42 ms of its
+  30 ms budget, so the window ends under it. That faults, which freezes the
+  trace, and `main()` reads the events and writes them as packets.
 
 The overrun is this example's successful end: `zule_run()` returns
 `ZULE_RESULT_EXECUTION_OVERRUN` and the program exits 0 after about four tenths
@@ -50,8 +52,8 @@ leaves them off, as the defaults do, records 38 events for this run rather than
 
 ## Reading the capture
 
-[`capture/`](capture) holds a run of this example on the host, so the output
-can be read without building anything:
+[`capture/`](capture) holds a run of this example on `qemu-mps2-an385`, so the
+output can be read without building anything:
 
 - [`trace.ztrc`](capture/trace.ztrc): the packets the application wrote.
 - [`trace.perfetto.json`](capture/trace.perfetto.json): the same run decoded,
@@ -62,25 +64,34 @@ can be read without building anything:
 - [`trace.txt`](capture/trace.txt): the same run as lines, which starts:
 
 ```
-117 events over 400.424 ms · slot 10 ms · timebase 1000000 Hz
+117 events over 400.000 ms · slot 10 ms · timebase 25000000 Hz
 
         ms  event
      0.000  run_start       startup
-    10.372  tick_start      slot 0
-    10.372  tick_end
+    10.000  tick_start      slot 0
+    10.000  tick_end
     ...
-    40.420  release         mode_manager window 0 (slot 3)
-    40.496  task_start      mode_manager window 0 (slot 3)
-    41.308  task_end        mode_manager window 0 (slot 3)
-    50.401  schedule_switch operational
+    40.000  release         mode_manager window 0 (slot 3)
+    40.000  task_start      mode_manager window 0 (slot 3)
+    40.710  task_end        mode_manager window 0 (slot 3)
+    50.000  schedule_switch operational
     ...
-   400.424  fault           EXECUTION_OVERRUN
+   400.000  fault           EXECUTION_OVERRUN
 ```
 
-The capture is one recorded run, with the timings that host gave it. It is
-refreshed deliberately rather than by a build, so it stays a stable thing to
-link to; CI proves the path by running and decoding afresh, not by comparing
-against these files. To record your own:
+The capture comes from the target rather than the host because the timebase
+there is SysTick at 25 MHz, where the host's is a microsecond: a tick's
+processing measures in hundreds of nanoseconds instead of rounding to zero or
+one microsecond, and a task holds its window to the count rather than to what
+the host's scheduler allowed. Under QEMU's `-icount shift=0`, which is how CI
+runs it, the run is also deterministic: the same build writes the same bytes
+every time.
+
+That makes it reproducible rather than asserted on. The files are refreshed
+deliberately rather than by a build, so they stay a stable thing to link to,
+and CI proves the path by running and decoding afresh on both targets instead
+of comparing against them — a comparison would fail for every change that
+moves a cycle, which is most changes to the core. To record your own:
 
 ```sh
 cmake --preset posix && cmake --build --preset posix
@@ -89,6 +100,9 @@ cd ../../zule/tools/trace
 python -m zule_trace decode ../../../examples/trace/config/schedule.json \
     ../../../examples/trace/my-trace.ztrc --started-in startup
 ```
+
+A target build takes no command line, so it writes `zule_trace.ztrc` in the
+directory QEMU runs in.
 
 The decoder needs `--started-in` only when a trace has no run start to say
 which schedule a run began in; this one has, so the option merely agrees with
@@ -100,10 +114,17 @@ and the disagreement reported.
 | Target | Build and run |
 | --- | --- |
 | `posix` | `cmake --preset posix`, `cmake --build --preset posix`, then `../../build/examples/trace/posix/zule_trace [file]`; it stops itself at the overrun. |
+| `qemu-mps2-an385` | `cmake --preset qemu-mps2-an385`, `cmake --build --preset qemu-mps2-an385`, then `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -icount shift=0,sleep=off -kernel ../../build/examples/trace/qemu-mps2-an385/zule_trace`; it writes `zule_trace.ztrc` where it is run, through semihosting, and ends QEMU with its exit status. |
 
-The host is the only target so far, because the example spends its windows in
-`nanosleep()`. Running it on `qemu-mps2-an385`, and recording the published
-capture there, where the timebase is 25 MHz rather than the host's microsecond,
-is [planned](../../doc/planning.md#trace-module).
+The example needs nothing of a target but the timebase and a way to write its
+trace out: on `qemu-mps2-an385` the board support links rdimon, so `fopen()`
+reaches the host's filesystem over semihosting. A board with neither needs the
+transport capture that is [planned](../../doc/planning.md#trace-module).
+
+The timings a target run reports are QEMU's. With `-icount shift=0` the guest
+executes an instruction per nanosecond, which is far faster than the 25 MHz
+SysTick those instructions are timed against, so the scheduler's own work — a
+tick's processing, the latency before a task — reads as a smaller share of a
+slot than hardware would give.
 
 See [examples](../README.md#targets) for how targets work.

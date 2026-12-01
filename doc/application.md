@@ -208,6 +208,32 @@ The [task statistics module](modules.md#task-statistics) measures execution
 time and dispatch latency for every task this way, without any hooks of the
 application's own.
 
+## Reading the timebase
+
+`zule_timebase_get(&counts)` reads the timebase a hook timestamp comes from, so
+an application can place its own events against them and time its own work in
+the same counts. It is for tasks: the timebase runs with the scheduler, so a
+call outside a run returns `ZULE_RESULT_NOT_INITIALIZED` and leaves `counts`
+alone, and a null pointer returns `ZULE_RESULT_INVALID_CONFIG`.
+
+```c
+uint32_t started;
+(void)zule_timebase_get(&started);
+do_some_work();
+uint32_t ended;
+(void)zule_timebase_get(&ended);
+const uint32_t took_counts = ended - started;  /* Right across a wrap. */
+```
+
+The count wraps modulo 2^32, so measure by unsigned subtraction as with hook
+timestamps, and convert with `zule_timebase_hz()`. How long a read takes, and
+how finely it resolves, are the port's: a count is a tick of whatever hardware
+the port uses, which the [POSIX port](../zule/ports/posix/README.md) and the
+[Cortex-M port](../zule/ports/cortex_m/README.md) each document.
+
+Hooks must not call Zule functions, so a hook uses the timestamp it is given
+rather than this.
+
 ## Task names and IDs
 
 `zule_task_name_get(task_id)` returns a task's name, or `NULL` for an unknown ID

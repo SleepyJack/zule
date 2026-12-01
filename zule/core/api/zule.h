@@ -131,6 +131,16 @@ zule_result_t zule_schedule_request(uint32_t schedule_id);
  * timestamps and other timebase counts. Nonzero, constant, and callable at any
  * time. Declared only when ZULE_CONFIG_TIMEBASE is enabled. */
 uint32_t zule_timebase_hz(void);
+
+/* Read the timebase into *counts, in the same counts and clock that hook
+ * timestamps use, so an application can place its own events against them and
+ * measure intervals of its own. The count is free-running and wraps modulo
+ * 2^32, so measure by unsigned subtraction, as with hook timestamps. Call from
+ * a task; the timebase runs only while the scheduler does. Returns OK;
+ * INVALID_CONFIG for a null pointer; and NOT_INITIALIZED when the scheduler is
+ * not running, leaving *counts unchanged. Declared only when
+ * ZULE_CONFIG_TIMEBASE is enabled. */
+zule_result_t zule_timebase_get(uint32_t *counts);
 #endif
 
 #endif

@@ -111,6 +111,10 @@ void _start(void) {
     sink = (zule_task_name_get(0U) != NULL) ? 1U : 0U;
 #if ZULE_CONFIG_TIMEBASE
     sink = zule_timebase_hz();
+    uint32_t counts = 0U;
+    if (zule_timebase_get(&counts) == ZULE_RESULT_OK) {
+        sink = counts;
+    }
 #endif
     (void)zule_run();
     for (;;) {

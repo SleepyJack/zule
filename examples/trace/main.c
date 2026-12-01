@@ -1,6 +1,5 @@
 #include <stdbool.h>
 #include <stdio.h>
-#include <time.h>
 
 #include "zule.h"
 #include "zule_schedule_ids.h"
@@ -20,12 +19,12 @@
 /* What the tasks spend their windows doing, in microseconds. The control task
  * varies, so its spans are not all alike, and overruns its three 10 ms slots
  * once. */
-#define SENSE_WORK_US 5200L
-#define CONTROL_WORK_US 11800L
-#define CONTROL_WORK_STEP_US 900L
+#define SENSE_WORK_US 5200U
+#define CONTROL_WORK_US 11800U
+#define CONTROL_WORK_STEP_US 900U
 #define CONTROL_WORK_STEPS 3U
-#define CONTROL_OVERRUN_WORK_US 42000L
-#define MODE_MANAGER_WORK_US 700L
+#define CONTROL_OVERRUN_WORK_US 42000U
+#define MODE_MANAGER_WORK_US 700U
 
 /* The default file the trace is written to, which argv[1] replaces. */
 #define DEFAULT_TRACE_PATH "zule_trace.ztrc"
@@ -44,10 +43,26 @@ static bool overrun_next;
  * would pay for on every dispatch. */
 static uint32_t control_step;
 
-/* Stands in for work, so a window holds something a timeline can show. */
-static void work(long microseconds) {
-    const struct timespec nap = {.tv_sec = 0, .tv_nsec = microseconds * 1000L};
-    (void)nanosleep(&nap, NULL);
+/* Timebase counts in a microsecond, from the frequency the port reports. Read
+ * once before the run, since dividing is for initialization. */
+static uint32_t counts_per_us;
+
+/* Stands in for work, so a window holds something a timeline can show. A task
+ * holds its window by watching the timebase the scheduler timestamps events
+ * with, which every port has, rather than by sleeping, which not every target
+ * can do. */
+static void work(uint32_t microseconds) {
+    const uint32_t counts = microseconds * counts_per_us;
+    uint32_t started;
+    if (zule_timebase_get(&started) != ZULE_RESULT_OK) {
+        return;
+    }
+    uint32_t now = started;
+    while ((now - started) < counts) {
+        if (zule_timebase_get(&now) != ZULE_RESULT_OK) {
+            break;
+        }
+    }
 }
 
 void zule_task_sense(void) {
@@ -61,7 +76,7 @@ void zule_task_control(void) {
         work(CONTROL_OVERRUN_WORK_US);
         return;
     }
-    work(CONTROL_WORK_US + ((long)control_step * CONTROL_WORK_STEP_US));
+    work(CONTROL_WORK_US + (control_step * CONTROL_WORK_STEP_US));
     ++control_step;
     if (control_step == CONTROL_WORK_STEPS) {
         control_step = 0U;
@@ -121,13 +136,23 @@ static bool write_trace(const char *path) {
         (void)fprintf(stderr, "cannot write %s\n", path);
         return false;
     }
-    printf("Zule trace: wrote %zu events to %s\n", written, path);
+    printf("Zule trace: wrote %lu events to %s\n", (unsigned long)written, path);
     return true;
 }
 
 int main(int argc, char *argv[]) {
     (void)setvbuf(stdout, NULL, _IONBF, 0);
-    const char *const path = (argc > 1) ? argv[1] : DEFAULT_TRACE_PATH;
+    /* A target's C library may hand main() an empty argument rather than none:
+     * semihosting gives argv[0] whether or not a command line was passed. */
+    const char *path = DEFAULT_TRACE_PATH;
+    if ((argc > 1) && (argv[1] != NULL) && (argv[1][0] != '\0')) {
+        path = argv[1];
+    }
+    counts_per_us = zule_timebase_hz() / 1000000U;
+    if (counts_per_us == 0U) {
+        (void)fputs("the timebase is slower than 1 MHz, so the work would not be timed\n", stderr);
+        return 1;
+    }
     const zule_config_t config = {
         .on_fault = handle_fault,
         .schedule_id = ZULE_SCHEDULE_ID_STARTUP,
@@ -142,15 +167,17 @@ int main(int argc, char *argv[]) {
         (void)fprintf(stderr, "Zule stopped: %u, wanted the overrun\n", (unsigned int)result);
         return 1;
     }
-    printf("Zule trace: control overran in schedule %u, window %zu, at slot %u (cycle %u)\n",
-           (unsigned int)last_fault.schedule_id, last_fault.window_index,
-           (unsigned int)last_fault.slot, (unsigned int)last_fault.cycle_count);
+    /* Casts rather than %zu and friends: a target's C library may be a small
+     * one, and newlib-nano's printf has no length modifiers. */
+    printf("Zule trace: control overran in schedule %lu, window %lu, at slot %lu (cycle %lu)\n",
+           (unsigned long)last_fault.schedule_id, (unsigned long)last_fault.window_index,
+           (unsigned long)last_fault.slot, (unsigned long)last_fault.cycle_count);
 
     /* The fault froze the trace, which is what makes it readable. */
     zule_trace_info_t info;
     zule_trace_info_get(&info);
-    printf("Zule trace: %u of %u events held, frozen %u\n", (unsigned int)info.held,
-           (unsigned int)info.capacity, (unsigned int)info.frozen);
+    printf("Zule trace: %lu of %lu events held, frozen %lu\n", (unsigned long)info.held,
+           (unsigned long)info.capacity, (unsigned long)info.frozen);
     if (info.held == info.capacity) {
         /* The ring wrapped, so the oldest events are gone and the trace is the
          * tail of the run rather than all of it. */

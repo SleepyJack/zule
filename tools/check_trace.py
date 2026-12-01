@@ -6,9 +6,14 @@ Checking the two halves separately would let the format drift between them, so
 this runs the one into the other and checks the decoded timeline, which is what
 a user of the module ends up reading.
 
-The committed capture under examples/trace/capture/ is not compared against:
-it is one recorded run, with that host's timings, kept to link to rather than
-to assert on.
+Each of the example's targets is checked the same way, so the module is held to
+the same timeline on a board as on the host. How the example runs is
+tools/check_examples.py's, which knows how to start a target build under QEMU.
+
+The committed capture under examples/trace/capture/ is not compared against.
+A target run is deterministic, so comparing the bytes would catch anything that
+changed what the scheduler does or when — including every change to the core
+that moves a cycle, which is noise rather than a finding.
 """
 
 import argparse
@@ -17,11 +22,21 @@ import sys
 import tempfile
 from pathlib import Path
 
+from check_examples import binary, build, command
+
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLE = ROOT / "examples" / "trace"
-SCHEDULE = EXAMPLE / "config" / "schedule.json"
+EXAMPLE = "trace"
+SCHEDULE = ROOT / "examples" / EXAMPLE / "config" / "schedule.json"
 TRACE_TOOLS = ROOT / "zule" / "tools" / "trace"
-PROGRAM = ROOT / "build" / "examples" / "trace" / "posix" / "zule_trace"
+TARGETS = ("posix", "qemu-mps2-an385")
+
+# What the example writes its trace to when it is given no path, which is where
+# this looks for it: a target build has no command line to pass one on.
+TRACE_FILE = "zule_trace.ztrc"
+
+# How long a run may take. A target build runs in QEMU, which emulates the
+# four tenths of a second the run lasts rather than living through it.
+SECONDS = 300.0
 
 # What the example prints, which says it faulted as intended and exported.
 RUN_CONTAINS = (
@@ -50,16 +65,11 @@ DECODED_IN_ORDER = (
 DECODED_WITHOUT = ("note:", "may be the wrong one")
 
 
-def run(command: list[str], cwd: Path) -> subprocess.CompletedProcess:
-    print(f"\n$ cd {cwd} && {' '.join(command)}", flush=True)
-    return subprocess.run(command, cwd=cwd, capture_output=True, text=True, check=False)
-
-
-def build() -> bool:
-    for command in (["cmake", "--preset", "posix"], ["cmake", "--build", "--preset", "posix"]):
-        if run(command, EXAMPLE).returncode != 0:
-            return False
-    return True
+def run(arguments: list[str], cwd: Path, seconds: float | None = None) -> subprocess.CompletedProcess:
+    print(f"\n$ cd {cwd} && {' '.join(arguments)}", flush=True)
+    return subprocess.run(
+        arguments, cwd=cwd, capture_output=True, text=True, check=False, timeout=seconds
+    )
 
 
 def in_order(output: str, wanted: tuple[str, ...], problems: list[str]) -> None:
@@ -73,31 +83,38 @@ def in_order(output: str, wanted: tuple[str, ...], problems: list[str]) -> None:
             at = found
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--no-build", action="store_true", help="run what is already built")
-    arguments = parser.parse_args()
-
-    if not arguments.no_build and not build():
-        print("\ntrace path: FAIL\n  the build failed")
-        return 1
-    if not PROGRAM.is_file():
-        print(f"\ntrace path: FAIL\n  {PROGRAM} is not built")
-        return 1
+def check(target: str, no_build: bool) -> bool:
+    """Run the example for one target, decode what it wrote, and report."""
+    name = f"trace path on {target}"
+    if not no_build and not build(EXAMPLE, target):
+        print(f"\n{name}: FAIL\n  the build failed")
+        return False
+    program = binary(EXAMPLE, target)
+    if not program.is_file():
+        print(f"\n{name}: FAIL\n  {program} is not built")
+        return False
 
     problems: list[str] = []
+    decoded = subprocess.CompletedProcess([], 1, "", "")
     with tempfile.TemporaryDirectory() as directory:
-        trace = Path(directory) / "trace.ztrc"
-        ran = run([str(PROGRAM), str(trace)], ROOT)
+        # The run writes its trace beside itself, so it runs where the trace
+        # can go: a target build takes no path, having no command line.
+        workspace = Path(directory)
+        try:
+            ran = run(command(EXAMPLE, target, None), workspace, SECONDS)
+        except subprocess.TimeoutExpired:
+            print(f"\n{name}: FAIL\n  did not stop within {SECONDS:g} s")
+            return False
         print(ran.stdout, end="")
         if ran.returncode != 0:
-            problems.append(f"the example exited with status {ran.returncode}: {ran.stderr.strip()}")
+            problems.append(f"the example exited with status {ran.returncode}")
         for text in RUN_CONTAINS:
             if text not in ran.stdout:
                 problems.append(f"the example never printed {text!r}")
+
+        trace = workspace / TRACE_FILE
         if not trace.is_file() or trace.stat().st_size == 0:
-            problems.append("the example wrote no trace")
-            decoded = subprocess.CompletedProcess([], 1, "", "")
+            problems.append(f"the example wrote no {TRACE_FILE}")
         else:
             decoded = run(
                 [
@@ -113,21 +130,36 @@ def main() -> int:
                 TRACE_TOOLS,
             )
             print(decoded.stdout, end="")
-
-    if decoded.returncode != 0:
-        problems.append(f"decoding failed: {decoded.stderr.strip()}")
-    in_order(decoded.stdout, DECODED_IN_ORDER, problems)
-    for text in DECODED_WITHOUT:
-        if text in decoded.stdout:
-            problems.append(f"the decoded trace reports {text!r}")
+            if decoded.returncode != 0:
+                problems.append(f"decoding failed: {decoded.stderr.strip()}")
+            in_order(decoded.stdout, DECODED_IN_ORDER, problems)
+            for text in DECODED_WITHOUT:
+                if text in decoded.stdout:
+                    problems.append(f"the decoded trace reports {text!r}")
 
     if problems:
-        print("\ntrace path: FAIL")
+        print(f"\n{name}: FAIL")
         for problem in problems:
             print(f"  {problem}")
-        return 1
-    print("\ntrace path: pass, the example's trace decoded as the run it recorded")
-    return 0
+        return False
+    print(f"\n{name}: pass, the example's trace decoded as the run it recorded")
+    return True
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", action="append", default=[], help="only this target; repeatable")
+    parser.add_argument("--no-build", action="store_true", help="run what is already built")
+    arguments = parser.parse_args()
+    for target in arguments.target:
+        if target not in TARGETS:
+            parser.error(f"the trace example has no target {target}")
+    targets = arguments.target or list(TARGETS)
+
+    passed = True
+    for target in targets:
+        passed &= check(target, arguments.no_build)
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":
