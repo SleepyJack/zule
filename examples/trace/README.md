@@ -101,9 +101,9 @@ and the disagreement reported.
 | --- | --- |
 | `posix` | `cmake --preset posix`, `cmake --build --preset posix`, then `../../build/examples/trace/posix/zule_trace [file]`; it stops itself at the overrun. |
 
-The host is the only target so far: the example writes its trace to a file and
-spends its windows in `nanosleep()`. Exporting from a board, over a transport
-rather than to a filesystem, is
-[planned](../../doc/planning.md#trace-module).
+The host is the only target so far, because the example spends its windows in
+`nanosleep()`. Running it on `qemu-mps2-an385`, and recording the published
+capture there, where the timebase is 25 MHz rather than the host's microsecond,
+is [planned](../../doc/planning.md#trace-module).
 
 See [examples](../README.md#targets) for how targets work.
