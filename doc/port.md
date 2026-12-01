@@ -48,16 +48,6 @@ rules; see
   it.
 - Interrupt masking provides exclusion only on a single core.
 
-Zule shares most state between contexts inside a section. A few flags it hands
-over without one, each a single object that one context writes and another
-reads, so a port's architecture must access such an object indivisibly: a load
-must not see half of a store, and a store must not read, modify and write the
-objects beside it. An aligned object of the architecture's word size or smaller
-does that on the machines Zule targets, and a core where it does not, such as an
-8-bit one asked for a 32-bit object, is outside this contract. The ordering
-around a handover is still the section's: what a flag hands over is written
-before the section that publishes the flag.
-
 ### Tick lifecycle
 
 - `zule_port_tick_init()` is called with delivery stopped, a nonzero period,

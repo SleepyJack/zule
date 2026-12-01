@@ -27,10 +27,9 @@
  * is, whose two shared fields must agree.
  *
  * Handing the state back takes a section too, though nothing is excluded by
- * then: each handover point has to be ordered against the state it hands over,
- * and a section is where this port contract puts that ordering. Testing frozen
- * needs none, being a read of one flag, which the contract has a port's
- * architecture read and write indivisibly; see zule_port.h.
+ * then: it orders the ring state against the flag that releases it. Testing
+ * the flag takes none, which assumes the architecture accesses one flag
+ * indivisibly; see the trace module's documentation.
  *
  * Where to write and where to read are indexes, with the number held beside
  * them, and each index wraps by comparing rather than by a remainder, which no

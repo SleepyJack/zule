@@ -159,6 +159,17 @@ an earlier run's events are never mixed with this one's. A frozen trace is left
 as it is, so what a fault left behind outlives a restart, and the run that
 starts records nothing until the trace is read or reset.
 
+Frozen is also how the module hands the ring between its contexts, and it is
+the one piece of Zule that does so without a critical section: recording an
+event tests the flag, and paying for a section there would put the cost of the
+trace on every tick. That assumes a port's architecture accesses one flag
+indivisibly — a load never sees half a store, and a store never reads, modifies
+and writes what sits beside it — which holds for an aligned object of the word
+size or smaller on the machines Zule targets, and would not on, say, an 8-bit
+core asked for a 32-bit one. Ordering is not assumed of the architecture: each
+side writes what it hands over, then publishes the flag from inside a critical
+section, or from a tick, whose return orders it.
+
 ### Exporting
 
 Zule neither writes nor frames a trace: an application reads the events and
