@@ -26,6 +26,11 @@
  * reset, whose four fields must change together, and a read of what the trace
  * is, whose two shared fields must agree.
  *
+ * Handing the state back takes a section too, though nothing is excluded by
+ * then: it orders the ring state against the flag that releases it. Testing
+ * the flag takes none, which assumes the architecture accesses one flag
+ * indivisibly; see the trace module's documentation.
+ *
  * Where to write and where to read are indexes, with the number held beside
  * them, and each index wraps by comparing rather than by a remainder, which no
  * divide instruction would serve on the tick path. The capacity is then any
@@ -202,7 +207,9 @@ void zule_trace_fault(uint32_t time_counts, const zule_fault_info_t *fault) {
 #endif
 #if ZULE_CONFIG_TRACE_FREEZE_ON_FAULT
     /* In tick context, where no push can overlap this, so the flag is set
-     * directly: the ticks after a fault would otherwise overwrite the lead-up. */
+     * directly: the ticks after a fault would otherwise overwrite the lead-up.
+     * The consumer cannot run until this tick returns, which is what orders
+     * the pushes it is handing over before the flag that hands them over. */
     shared.frozen = true;
 #endif
 }
@@ -221,9 +228,17 @@ size_t zule_trace_read(zule_trace_event_t *events, size_t capacity) {
         }
         if (shared.held == 0U) {
             /* Nothing is left to overwrite, so recording goes on from here, and
-             * what is recorded belongs to the run that is running now. */
+             * what is recorded belongs to the run that is running now.
+             *
+             * The section is not for exclusion, which clearing the flag is what
+             * ends: it is the ordering. Without it nothing stops the compiler
+             * moving this store above the writes to the ring state, and a tick
+             * landing in between would push into state the read had not
+             * finished with. */
+            const zule_port_critical_state_t state = zule_port_critical_enter();
             fixed.slot_us = fixed.run_slot_us;
             shared.frozen = false;
+            zule_port_critical_exit(state);
         }
     }
     return copied;
