@@ -26,6 +26,10 @@ zule_add_test(zule_hooks zule_hook_test.c zule_test_config_hooks)
 zule_add_test_config(zule_test_config_timebase ZULE_CONFIG_TIMEBASE=1)
 zule_add_test(zule_timebase zule_timebase_test.c zule_test_config_timebase)
 
+# The watchdog callback, which needs no other feature, not even the timebase.
+zule_add_test_config(zule_test_config_watchdog ZULE_CONFIG_WATCHDOG=1)
+zule_add_test(zule_watchdog zule_watchdog_test.c zule_test_config_watchdog)
+
 # Schedule switching with the hooks that show its order among tick events.
 zule_add_test_config(zule_test_config_switch_hooks
     ZULE_CONFIG_TIMEBASE=1

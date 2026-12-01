@@ -43,6 +43,14 @@
 #define ZULE_CONFIG_USER_HOOK_TASK_END 0
 #endif
 
+/* Optional feature: the watchdog callback, which the core calls from tick
+ * context so an application can service a hardware watchdog with what the
+ * scheduler knows. The application defines zule_user_watchdog(); see zule.h.
+ * It carries no timestamp, so it does not need the timebase. */
+#ifndef ZULE_CONFIG_WATCHDOG
+#define ZULE_CONFIG_WATCHDOG 0
+#endif
+
 /* Optional feature: tick timing check. Faults when a tick deviates from its
  * expected time, early or late, by more than ZULE_CONFIG_TICK_TOLERANCE_US
  * microseconds, which has no default and is required with the check. */

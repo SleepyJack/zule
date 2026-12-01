@@ -53,6 +53,10 @@
 #error "ZULE_CONFIG_USER_HOOK_TASK_END must be 0 or 1"
 #endif
 
+#if ZULE_CONFIG_WATCHDOG != 0 && ZULE_CONFIG_WATCHDOG != 1
+#error "ZULE_CONFIG_WATCHDOG must be 0 or 1"
+#endif
+
 /* Every hook passes a timestamp, so hooks require the timebase. */
 #if (ZULE_CONFIG_USER_HOOK_TICK_START || ZULE_CONFIG_USER_HOOK_TICK_END ||                         \
      ZULE_CONFIG_USER_HOOK_TICK_TASK_RELEASE || ZULE_CONFIG_USER_HOOK_TICK_SCHEDULE_SWITCH ||      \

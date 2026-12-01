@@ -221,8 +221,36 @@ static const zule_window_t *apply_switch_request(const zule_window_t *active_win
     return window;
 }
 
+#if ZULE_CONFIG_WATCHDOG
+/* Tell the application what this tick concluded, for servicing a watchdog. The
+ * slot and cycle are the ones the tick processed, as the tick start hook
+ * reports them, rather than the ones it advanced to. */
+static void report_to_watchdog(uint32_t slot, uint32_t cycle_count) {
+    zule_watchdog_info_t info = {
+        .state = ZULE_WATCHDOG_RUNNING,
+        .reason = scheduler.exec.fault,
+        .slot = slot,
+        .cycle_count = cycle_count,
+    };
+    if (scheduler.exec.fault != ZULE_RESULT_OK) {
+        info.state = ZULE_WATCHDOG_FAULTED;
+    } else if (scheduler.terminate_requested) {
+        /* The run is ending by request, which ticks outlive until the task
+         * that asked returns, so this is a shutdown rather than a failure. */
+        info.state = ZULE_WATCHDOG_TERMINATING;
+    } else {
+        /* Running normally. */
+    }
+    zule_user_watchdog(&info);
+}
+#endif
+
 /* Process one tick of an initialized scheduler. */
 static void process_tick(void) {
+#if ZULE_CONFIG_WATCHDOG
+    const uint32_t tick_slot = scheduler.slot;
+    const uint32_t tick_cycle_count = scheduler.cycle_count;
+#endif
     start_tick();
     const zule_window_t *active_window = &scheduler.schedule->windows[scheduler.active_window_ind];
 
@@ -287,6 +315,10 @@ static void process_tick(void) {
         }
     }
     zule_hook_tick_end();
+#if ZULE_CONFIG_WATCHDOG
+    /* Last in the tick, so the state is this tick's conclusion. */
+    report_to_watchdog(tick_slot, tick_cycle_count);
+#endif
 }
 
 zule_result_t zule_scheduler_tick(void) {

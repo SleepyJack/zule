@@ -55,6 +55,53 @@ typedef struct {
  * Initialization and port errors do not invoke this handler. */
 typedef void (*zule_fault_handler_t)(const zule_fault_info_t *fault);
 
+#if ZULE_CONFIG_WATCHDOG
+/* What the scheduler is doing, for an application servicing a watchdog. */
+typedef enum {
+    /* Running normally: the tick is processing slots and dispatching tasks. */
+    ZULE_WATCHDOG_RUNNING,
+    /* A task has requested a stop, and the run is ending. Ticks continue until
+     * the task returns and zule_run() stops them, which is an orderly shutdown
+     * rather than a failure. */
+    ZULE_WATCHDOG_TERMINATING,
+    /* A fault is latched: no task is dispatched and no schedule switches
+     * again. Ticks continue until zule_run() returns, which an overrunning
+     * task can prevent indefinitely. */
+    ZULE_WATCHDOG_FAULTED,
+} zule_watchdog_state_t;
+
+typedef struct {
+    zule_watchdog_state_t state;
+    /* The latched fault with ZULE_WATCHDOG_FAULTED, and OK otherwise. */
+    zule_result_t reason;
+    /* The slot this tick processed, and the cycle it was in. */
+    uint32_t slot;
+    uint32_t cycle_count;
+} zule_watchdog_info_t;
+
+/* Called at the end of every tick, after the tick's checks, releases and any
+ * schedule switch, so it reports what this tick concluded. Enabled by
+ * ZULE_CONFIG_WATCHDOG, and then defined by the application.
+ *
+ * It is for servicing a hardware watchdog with what the scheduler knows, and
+ * Zule never services one itself: the policy, the peripheral, and what a reset
+ * means are the application's. Service the watchdog unless the state is
+ * ZULE_WATCHDOG_FAULTED, which is the whole of the rule; a system that wants a
+ * fault to reset it simply stops.
+ *
+ * Calls continue after a fault, which is what makes a watchdog worth having:
+ * an overrunning task never returns, so zule_run() never stops the tick, and
+ * this is the only code still running that can decline to service.
+ *
+ * Tick context, with the same rules as the fault handler: bounded,
+ * nonblocking, no Zule or port calls, and the pointer is valid only during the
+ * call. It is not a hook, carries no timestamp, and needs no timebase.
+ *
+ * Nothing calls it once zule_run() has returned, however the run ended, so
+ * servicing from then on is the application's own. */
+void zule_user_watchdog(const zule_watchdog_info_t *info);
+#endif
+
 typedef struct {
     zule_fault_handler_t on_fault;
     /* The schedule zule_run() starts, as a schedule ID from the generated
