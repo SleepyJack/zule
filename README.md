@@ -1,10 +1,16 @@
 # Zule
 
-Zule is a lightweight, static task scheduler for C applications where timing considerations are critical. The user defines tasks, their execution time budgets, and the sequence in which they will run within a repeating cycle. Tasks' execution times are checked against their budgets so that deadline misses are reliably caught. The predictable scheduling makes it easy to build reliable applications and to infer the context in the lead up to any faults that do occur.
+Zule is a lightweight, static task scheduler for C applications where timing is
+critical. The user defines tasks, their execution time budgets, and when they
+run within a repeating cycle. Tasks' execution times are checked against their
+budgets so that deadline misses are reliably caught. Zule should help you to
+design a schedule where task deadlines are set correctly for a dependable
+application; where a fault does occur, the fixed schedule makes the lead-up to
+it straightforward to reconstruct.
 
-The Zule scheduler core is designed to be very simple, with low overhead and simple tick-based timing for scheduling task dispatch and deadline checking. Optional
-[modules](doc/modules.md) provide extended features such as task statistics
-gathering and scheduler event tracing.
+The scheduler core is deliberately bare-bones, with simple tick-based timing for
+task dispatch and deadline checking. Optional [modules](doc/modules.md) provide
+extended features such as task statistics gathering and scheduler event tracing.
 
 ![Schedule grid for a repeating 10-slot cycle: sense in slots 0–1, control in slots 2–4, output in slots 5–6, then idle slots.](doc/images/overview.svg)
 
@@ -12,12 +18,19 @@ gathering and scheduler event tracing.
   turned into C at build time.
 - **Overruns are caught.** A task that misses its window, or is still running
   at the end of it, raises a fault immediately.
+- **Sequential task execution.** Tasks run to completion one after another in
+  the same context, so data shared between tasks needs no locking.
 - **A schedule for each mode.** Define several schedules, such as start-up and
   operation, and switch between them at a cycle boundary while running.
-- **Modules for timing insights.** Optional modules give visibility of task and
-  scheduler timings.
+- **Check the execution timing.** Optional modules measure and report task and
+  tick timing.
 - **Small and portable.** A C99 core with no dynamic allocation or I/O, and a
   small port API for each target.
+
+Zule is built for embedded projects, with a portable core. The Cortex-M port
+supports a range of Arm targets, and other targets are served by
+[custom ports](doc/port.md#creating-a-port), which an application can link
+without changing Zule. The POSIX port supports development and testing on Linux.
 
 Zule is pre-release, and its interfaces may still change.
 
