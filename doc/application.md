@@ -142,6 +142,53 @@ task; the application supplies any safe-state response.
 The showcase example copies the snapshot in the handler and prints it after
 `zule_run()` returns, when tick delivery is quiescent.
 
+## Watchdog
+
+With `ZULE_CONFIG_WATCHDOG`, the core calls `zule_user_watchdog(&info)` at the
+end of every tick, after the tick's checks, releases and any schedule switch, so
+what it reports is that tick's conclusion. The application defines it. Zule
+never services a watchdog itself: the peripheral, the timeout and what a reset
+means are the application's, and all Zule supplies is what the scheduler knows.
+
+```c
+void zule_user_watchdog(const zule_watchdog_info_t *info) {
+    if (info->state != ZULE_WATCHDOG_FAULTED) {
+        watchdog_kick();
+    }
+}
+```
+
+That is the whole of the rule: **service the watchdog unless a fault is
+latched.** `info` also carries the latched `reason`, and the slot and cycle the
+tick processed.
+
+| State | Means | Service? |
+| --- | --- | --- |
+| `ZULE_WATCHDOG_RUNNING` | Slots are being processed and tasks dispatched. | Yes |
+| `ZULE_WATCHDOG_TERMINATING` | A task has [stopped the scheduler](#stopping-the-scheduler) and the run is ending. | Yes |
+| `ZULE_WATCHDOG_FAULTED` | A fault is latched: nothing more is dispatched. | No |
+
+Calls continue after a fault, which is what makes the callback worth having
+over a task that services the watchdog. A task that overruns never returns, so
+`zule_run()` never reaches the port's tick stop and the ticks go on: this
+callback is then the only code of the application's still running, and
+declining to service is what resets the system. Terminating is reported
+separately for the opposite reason — a stop requested by a task is orderly, and
+the ticks that pass while the run unwinds should not be mistaken for a hang.
+
+Because the callback runs every tick, a watchdog timeout can be a few slots
+rather than the whole cycle a servicing task would need, which is most of the
+point of it.
+
+The callback runs in [tick context](architecture.md#tick-context) under the same
+rules as the fault handler: bounded, nonblocking, no Zule or port calls, and the
+pointer is valid only during the call. It is not a [hook](#hooks): it carries no
+timestamp and needs no timebase, so a build can have a watchdog and nothing
+else.
+
+Nothing calls it once `zule_run()` has returned, however the run ended, so
+servicing from that point on is the application's own business.
+
 ## Sharing data with tick context
 
 Zule protects its own state. Application data shared between application context

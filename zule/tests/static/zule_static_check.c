@@ -71,6 +71,15 @@ void zule_user_hook_tick_end(uint32_t time_counts) {
 }
 #endif
 
+#if ZULE_CONFIG_WATCHDOG
+void zule_user_watchdog(const zule_watchdog_info_t *info) {
+    /* An application services its watchdog unless a fault is latched. */
+    if (info->state != ZULE_WATCHDOG_FAULTED) {
+        sink = info->slot + info->cycle_count;
+    }
+}
+#endif
+
 #if ZULE_CONFIG_USER_HOOK_TICK_TASK_RELEASE
 void zule_user_hook_tick_task_release(uint32_t time_counts, uint32_t task_id, size_t window_index) {
     sink = time_counts + task_id + (uint32_t)window_index;

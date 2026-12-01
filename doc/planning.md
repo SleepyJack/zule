@@ -55,19 +55,6 @@ tools and configurations.
 - Consider an example for measuring and checking timing on a target, such as
   setting budgets and the tick timing tolerance from the modules' measurements.
 
-## Watchdog integration
-
-- Consider an application callback from tick context to support watchdog
-  integration. Define when it runs relative to timing and deadline checks,
-  what scheduler health information it exposes, and its behaviour after faults.
-- Keep this callback separate from [hooks](#hooks-and-modules), so watchdog
-  support does not require the timebase.
-- Keep the callback bounded and nonblocking. Define how application task progress
-  contributes to watchdog servicing so continued ticks alone do not conceal a
-  stalled task.
-- Document the application's responsibility for watchdog configuration and
-  servicing policy, including detection of lost ticks or a stalled scheduler.
-
 ## Hooks and modules
 
 - Add idle start and end events only when a consumer needs them, since they
