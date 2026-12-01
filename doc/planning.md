@@ -96,22 +96,6 @@ fault, which an application reads back and a host decodes. What is left:
   without an application of its own to write it to a file. That is what keeps
   the trace tools separate from the schedule tools, which every application
   build runs: a serial dependency has no business on the build path.
-- **The trace example on a target**, as `qemu-mps2-an385` beside the host, and
-  the published capture recorded there rather than on the host. The Cortex-M
-  port's timebase is the SysTick clock, 25 MHz on that machine, against the
-  POSIX port's microsecond: a tick's processing is a few hundred counts there
-  and zero or one here, so the timings are an embedded system's rather than a
-  host's. The run is deterministic too, since CI runs QEMU with
-  `-icount shift=0,sleep=off`, so the published capture could be a fixture a
-  check compares against rather than one recorded run to link to. Exporting
-  needs nothing new — the board support links rdimon, so the example's
-  `fopen()` reaches the host filesystem over semihosting — and what it does
-  need is [`zule_timebase_get()`](application.md#reading-the-timebase), to spend
-  a window's time without `nanosleep()`. The host target stays, since it
-  is how the example runs without an Arm toolchain, and both targets keep one
-  `slot_us`: shortening it to embedded scale would risk the host's scheduling
-  jitter faulting the wrong task, which is a decision to take when the target
-  timings can be seen rather than now.
 - **VCD output**, the waveform format that Verilog tools such as GTKWave read,
   as a second renderer beside the Chrome trace event JSON the tools already
   write. A waveform suits comparing a trace against a logic analyser or scope
