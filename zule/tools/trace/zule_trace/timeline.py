@@ -90,6 +90,26 @@ class Tick:
         return None if self.end_us is None else (self.end_us - self.start_us)
 
 
+@dataclass(frozen=True)
+class Cycle:
+    """One cycle of a schedule, from one slot 0 to the next.
+
+    Numbered within the trace rather than by the scheduler's own count, which
+    no event carries: a trace that joined a run late has not seen the cycles
+    before it.
+    """
+
+    number: int
+    schedule: str
+    start_us: float
+    # None for the cycle the trace ends in, which never reached its next slot 0.
+    end_us: float | None
+
+    @property
+    def duration_us(self) -> float | None:
+        return None if self.end_us is None else (self.end_us - self.start_us)
+
+
 @dataclass
 class Timeline:
     """What a trace says, ready to render."""
@@ -99,6 +119,7 @@ class Timeline:
     moments: list[Moment] = field(default_factory=list)
     executions: list[Execution] = field(default_factory=list)
     ticks: list[Tick] = field(default_factory=list)
+    cycles: list[Cycle] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
 
     @property
@@ -135,6 +156,10 @@ def build(packets: list[Packet], schedule: Schedule, started_in: int = 0) -> Tim
     # what the scheduler did before the application ran, so it is a span like
     # an execution rather than two marks.
     ticking: Tick | None = None
+    # Where the cycle in progress began, which the next slot 0 closes. Only a
+    # tick start says where a cycle begins, so a build that does not record
+    # ticks has no cycles here rather than inferred ones.
+    cycle_started_us: float | None = None
 
     for event in events:
         if previous is not None:
@@ -187,6 +212,21 @@ def build(packets: list[Packet], schedule: Schedule, started_in: int = 0) -> Tim
             if ticking is not None:
                 timeline.ticks.append(ticking)
             ticking = Tick(slot=event.detail, start_us=us, end_us=None)
+            if event.detail == 0:
+                if cycle_started_us is not None:
+                    # The schedule is read as the cycle closes, because a
+                    # switch is reported after the tick start of the cycle it
+                    # takes effect in: until then, active is the schedule the
+                    # cycle ending here ran under.
+                    timeline.cycles.append(
+                        Cycle(
+                            number=len(timeline.cycles) + 1,
+                            schedule=active,
+                            start_us=cycle_started_us,
+                            end_us=us,
+                        )
+                    )
+                cycle_started_us = us
         elif event.kind_name == "tick_end":
             if ticking is None:
                 timeline.problems.append("a tick ended without a start in the trace")
@@ -228,5 +268,15 @@ def build(packets: list[Packet], schedule: Schedule, started_in: int = 0) -> Tim
         timeline.executions.append(started)
     if ticking is not None:
         timeline.ticks.append(ticking)
+    if cycle_started_us is not None:
+        # The cycle the trace ends in, which never reached its next slot 0.
+        timeline.cycles.append(
+            Cycle(
+                number=len(timeline.cycles) + 1,
+                schedule=active,
+                start_us=cycle_started_us,
+                end_us=None,
+            )
+        )
     timeline.executions.sort(key=lambda execution: execution.start_us)
     return timeline

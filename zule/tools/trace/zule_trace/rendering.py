@@ -6,9 +6,9 @@ The JSON is Chrome's trace event format, which Perfetto's web UI reads, so a
 timeline needs no viewer of Zule's own: each schedule becomes a group, each
 task a track within the schedules it ran in, and each execution a span on that
 track, with its release marked on the same track. What belongs to the run
-rather than to one schedule — the start, the switches, a fault, and the ticks,
-each a span of its processing — goes in a group of its own, which leads the
-schedules.
+rather than to one schedule — the start, the switches, a fault, the cycles, and
+the ticks, each a span of its processing — goes in a group of its own, which
+leads the schedules.
 """
 
 import json
@@ -72,7 +72,8 @@ def lines(timeline: Timeline, problems: bool = True) -> list[str]:
 # Tracks of the run's group. A task's track is its ID plus one, and an ID is a
 # byte, so these are above any of them.
 _SCHEDULE_TRACK = 1001
-_TICK_TRACK = 1002
+_CYCLE_TRACK = 1002
+_TICK_TRACK = 1003
 
 # Events that belong to the run rather than to a task or a schedule: where they
 # happened is the whole run, so they sit outside every schedule's group. The
@@ -181,12 +182,48 @@ def perfetto(timeline: Timeline) -> str:
             }
         )
 
+    for cycle in timeline.cycles:
+        # A cycle is the beat of the run, so it is a span above the ticks it
+        # is made of: it frames what happened in one turn of the schedule, and
+        # the spread of their lengths is the drift of the run.
+        pid, tid = track(run_group(), _CYCLE_TRACK, "cycles", 1)
+        arguments = {"cycle": cycle.number, "schedule": cycle.schedule}
+        # Named for its schedule, because a viewer counts by name and two
+        # schedules have two cycle lengths: counting them together would
+        # average a distribution that has no single shape.
+        name = f"{cycle.schedule} cycle"
+        if cycle.duration_us is None:
+            events.append(
+                {
+                    "name": f"{name} (the trace ends in it)",
+                    "ph": "i",
+                    "s": "t",
+                    "ts": cycle.start_us,
+                    "pid": pid,
+                    "tid": tid,
+                    "args": arguments,
+                }
+            )
+            continue
+        events.append(
+            {
+                "name": name,
+                "cat": "cycle",
+                "ph": "X",
+                "ts": cycle.start_us,
+                "dur": cycle.duration_us,
+                "pid": pid,
+                "tid": tid,
+                "args": arguments,
+            }
+        )
+
     for tick in timeline.ticks:
         # A tick is a span of its own, from its start to the end of the
         # scheduler's processing, which is what the two events bracket. Drawn
         # as marks they land on top of each other, since a tick's processing
         # is usually shorter than the timebase can tell.
-        pid, tid = track(run_group(), _TICK_TRACK, "ticks", 1)
+        pid, tid = track(run_group(), _TICK_TRACK, "ticks", 2)
         if tick.duration_us is None:
             events.append(
                 {
@@ -201,7 +238,11 @@ def perfetto(timeline: Timeline) -> str:
             continue
         events.append(
             {
-                "name": f"slot {tick.slot}",
+                # Every tick shares one name, because a viewer aggregates
+                # slices by name: naming each one for its slot would give
+                # statistics per slot and none for the ticks as a whole. The
+                # slot is an argument, where a selected tick still shows it.
+                "name": "tick",
                 "cat": "tick",
                 "ph": "X",
                 "ts": tick.start_us,

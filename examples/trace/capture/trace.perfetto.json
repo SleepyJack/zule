@@ -288,7 +288,7 @@
       "pid": 1,
       "tid": 1002,
       "args": {
-        "name": "ticks"
+        "name": "cycles"
       }
     },
     {
@@ -301,469 +301,551 @@
       }
     },
     {
-      "name": "slot 0",
+      "name": "startup cycle",
+      "cat": "cycle",
+      "ph": "X",
+      "ts": 10000.0,
+      "dur": 40000.0,
+      "pid": 1,
+      "tid": 1002,
+      "args": {
+        "cycle": 1,
+        "schedule": "startup"
+      }
+    },
+    {
+      "name": "operational cycle",
+      "cat": "cycle",
+      "ph": "X",
+      "ts": 50000.0,
+      "dur": 100000.0,
+      "pid": 1,
+      "tid": 1002,
+      "args": {
+        "cycle": 2,
+        "schedule": "operational"
+      }
+    },
+    {
+      "name": "operational cycle",
+      "cat": "cycle",
+      "ph": "X",
+      "ts": 150000.0,
+      "dur": 100000.0,
+      "pid": 1,
+      "tid": 1002,
+      "args": {
+        "cycle": 3,
+        "schedule": "operational"
+      }
+    },
+    {
+      "name": "operational cycle",
+      "cat": "cycle",
+      "ph": "X",
+      "ts": 250000.0,
+      "dur": 100000.0,
+      "pid": 1,
+      "tid": 1002,
+      "args": {
+        "cycle": 4,
+        "schedule": "operational"
+      }
+    },
+    {
+      "name": "operational cycle (the trace ends in it)",
+      "ph": "i",
+      "s": "t",
+      "ts": 350000.0,
+      "pid": 1,
+      "tid": 1002,
+      "args": {
+        "cycle": 5,
+        "schedule": "operational"
+      }
+    },
+    {
+      "name": "thread_name",
+      "ph": "M",
+      "pid": 1,
+      "tid": 1003,
+      "args": {
+        "name": "ticks"
+      }
+    },
+    {
+      "name": "thread_sort_index",
+      "ph": "M",
+      "pid": 1,
+      "tid": 1003,
+      "args": {
+        "sort_index": 2
+      }
+    },
+    {
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 10000.0,
       "dur": 0.12000000000080036,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 0
       }
     },
     {
-      "name": "slot 1",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 20000.0,
       "dur": 0.08000000000174623,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 1
       }
     },
     {
-      "name": "slot 2",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 30000.0,
       "dur": 0.08000000000174623,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 2
       }
     },
     {
-      "name": "slot 3",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 40000.0,
       "dur": 0.16000000000349246,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 3
       }
     },
     {
-      "name": "slot 0",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 50000.0,
       "dur": 0.23999999999796273,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 0
       }
     },
     {
-      "name": "slot 1",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 60000.0,
       "dur": 0.08000000000174623,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 1
       }
     },
     {
-      "name": "slot 2",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 70000.0,
       "dur": 0.16000000000349246,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 2
       }
     },
     {
-      "name": "slot 3",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 80000.0,
       "dur": 0.08000000000174623,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 3
       }
     },
     {
-      "name": "slot 4",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 90000.0,
       "dur": 0.08000000000174623,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 4
       }
     },
     {
-      "name": "slot 5",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 100000.0,
       "dur": 0.11999999999534339,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 5
       }
     },
     {
-      "name": "slot 6",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 110000.0,
       "dur": 0.08000000000174623,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 6
       }
     },
     {
-      "name": "slot 7",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 120000.0,
       "dur": 0.08000000000174623,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 7
       }
     },
     {
-      "name": "slot 8",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 130000.0,
       "dur": 0.08000000000174623,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 8
       }
     },
     {
-      "name": "slot 9",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 140000.0,
       "dur": 0.16000000000349246,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 9
       }
     },
     {
-      "name": "slot 0",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 150000.0,
       "dur": 0.16000000000349246,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 0
       }
     },
     {
-      "name": "slot 1",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 160000.0,
       "dur": 0.07999999998719431,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 1
       }
     },
     {
-      "name": "slot 2",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 170000.0,
       "dur": 0.16000000000349246,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 2
       }
     },
     {
-      "name": "slot 3",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 180000.0,
       "dur": 0.07999999998719431,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 3
       }
     },
     {
-      "name": "slot 4",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 190000.0,
       "dur": 0.07999999998719431,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 4
       }
     },
     {
-      "name": "slot 5",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 200000.0,
       "dur": 0.11999999999534339,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 5
       }
     },
     {
-      "name": "slot 6",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 210000.0,
       "dur": 0.07999999998719431,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 6
       }
     },
     {
-      "name": "slot 7",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 220000.0,
       "dur": 0.07999999998719431,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 7
       }
     },
     {
-      "name": "slot 8",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 230000.0,
       "dur": 0.07999999998719431,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 8
       }
     },
     {
-      "name": "slot 9",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 240000.0,
       "dur": 0.16000000000349246,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 9
       }
     },
     {
-      "name": "slot 0",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 250000.0,
       "dur": 0.16000000000349246,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 0
       }
     },
     {
-      "name": "slot 1",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 260000.0,
       "dur": 0.07999999998719431,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 1
       }
     },
     {
-      "name": "slot 2",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 270000.0,
       "dur": 0.15999999997438863,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 2
       }
     },
     {
-      "name": "slot 3",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 280000.0,
       "dur": 0.08000000001629815,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 3
       }
     },
     {
-      "name": "slot 4",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 290000.0,
       "dur": 0.08000000001629815,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 4
       }
     },
     {
-      "name": "slot 5",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 300000.0,
       "dur": 0.11999999999534339,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 5
       }
     },
     {
-      "name": "slot 6",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 310000.0,
       "dur": 0.08000000001629815,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 6
       }
     },
     {
-      "name": "slot 7",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 320000.0,
       "dur": 0.08000000001629815,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 7
       }
     },
     {
-      "name": "slot 8",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 330000.0,
       "dur": 0.08000000001629815,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 8
       }
     },
     {
-      "name": "slot 9",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 340000.0,
       "dur": 0.15999999997438863,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 9
       }
     },
     {
-      "name": "slot 0",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 350000.0,
       "dur": 0.15999999997438863,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 0
       }
     },
     {
-      "name": "slot 1",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 360000.0,
       "dur": 0.08000000001629815,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 1
       }
     },
     {
-      "name": "slot 2",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 370000.0,
       "dur": 0.15999999997438863,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 2
       }
     },
     {
-      "name": "slot 3",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 380000.0,
       "dur": 0.08000000001629815,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 3
       }
     },
     {
-      "name": "slot 4",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 390000.0,
       "dur": 0.08000000001629815,
       "pid": 1,
-      "tid": 1002,
+      "tid": 1003,
       "args": {
         "slot": 4
       }
@@ -774,7 +856,7 @@
       "s": "t",
       "ts": 400000.0,
       "pid": 1,
-      "tid": 1002
+      "tid": 1003
     },
     {
       "name": "thread_name",

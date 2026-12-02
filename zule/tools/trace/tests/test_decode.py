@@ -295,7 +295,10 @@ class RenderingTests(unittest.TestCase):
         span = next(
             event for event in document["traceEvents"] if event.get("cat") == "tick"
         )
-        self.assertEqual((span["name"], span["ts"], span["dur"]), ("slot 3", 0.0, 40.0))
+        # Every tick shares a name, so a viewer's statistics cover them all,
+        # and the slot it processed is an argument.
+        self.assertEqual((span["name"], span["ts"], span["dur"]), ("tick", 0.0, 40.0))
+        self.assertEqual(span["args"]["slot"], 3)
         self.assertEqual(tracks[(span["pid"], span["tid"])], "ticks")
         self.assertEqual(groups[span["pid"]], "run")
         # The tick the trace ends in has no span, so it is marked instead, and
@@ -308,6 +311,102 @@ class RenderingTests(unittest.TestCase):
         self.assertEqual(
             [mark["name"] for mark in marks], ["tick slot 4 (the trace ends in it)"]
         )
+
+    def test_cycles_run_from_one_slot_zero_to_the_next(self):
+        """A cycle is bounded by tick starts, so only a build that records them has any."""
+        keep, path = written(MODES)
+        with keep:
+            read = packets.read(
+                packet(
+                    [
+                        (0, TICK_START, packets.NO_TASK, 3),
+                        (1000, TICK_START, packets.NO_TASK, 0),
+                        (2000, TICK_START, packets.NO_TASK, 1),
+                        (3000, TICK_START, packets.NO_TASK, 0),
+                        (4000, TICK_START, packets.NO_TASK, 1),
+                    ],
+                    timebase_hz=1000000,
+                )
+            )
+            decoded = timeline.build(read.packets, schedule.load(path), 0)
+        # Nothing before the first slot 0 is a cycle: the trace joined that one
+        # part way through. The last never reaches its next slot 0.
+        self.assertEqual(
+            [(cycle.number, cycle.start_us, cycle.duration_us) for cycle in decoded.cycles],
+            [(1, 1000.0, 2000.0), (2, 3000.0, None)],
+        )
+
+    def test_a_cycle_belongs_to_the_schedule_it_ran_under(self):
+        """A switch is reported after the tick start of the cycle it begins."""
+        keep, path = written(MODES)
+        with keep:
+            read = packets.read(
+                packet(
+                    [
+                        (0, RUN_START, packets.NO_TASK, 1),
+                        (10, TICK_START, packets.NO_TASK, 0),
+                        (1000, TICK_START, packets.NO_TASK, 0),
+                        (1010, SWITCH, packets.NO_TASK, 0),
+                        (2000, TICK_START, packets.NO_TASK, 0),
+                    ],
+                    timebase_hz=1000000,
+                )
+            )
+            decoded = timeline.build(read.packets, schedule.load(path), 1)
+        self.assertEqual(
+            [(cycle.number, cycle.schedule) for cycle in decoded.cycles],
+            [(1, "startup"), (2, "operational"), (3, "operational")],
+        )
+
+    def test_a_trace_without_tick_events_has_no_cycles(self):
+        keep, path = written(MODES)
+        with keep:
+            read = packets.read(packet([(0, RELEASE, 2, 0), (10, TASK_START, 2, 0)]))
+            decoded = timeline.build(read.packets, schedule.load(path), 0)
+        self.assertEqual(decoded.cycles, [])
+
+    def test_perfetto_draws_a_cycle_as_a_span_above_the_ticks(self):
+        keep, path = written(MODES)
+        with keep:
+            read = packets.read(
+                packet(
+                    [
+                        (0, TICK_START, packets.NO_TASK, 0),
+                        (5, TICK_END, packets.NO_TASK, 0),
+                        (1000, TICK_START, packets.NO_TASK, 0),
+                        (1005, TICK_END, packets.NO_TASK, 0),
+                        (2000, TICK_START, packets.NO_TASK, 0),
+                        (2005, TICK_END, packets.NO_TASK, 0),
+                    ],
+                    timebase_hz=1000000,
+                )
+            )
+            decoded = timeline.build(read.packets, schedule.load(path), 0)
+        document = json.loads(rendering.perfetto(decoded))
+        tracks = {
+            (event["pid"], event["tid"]): event["args"]["name"]
+            for event in document["traceEvents"]
+            if event["name"] == "thread_name"
+        }
+        sorting = {
+            (event["pid"], event["tid"]): event["args"]["sort_index"]
+            for event in document["traceEvents"]
+            if event["name"] == "thread_sort_index"
+        }
+        spans = [event for event in document["traceEvents"] if event.get("cat") == "cycle"]
+        # Cycles of one schedule share a name, so a viewer's statistics are
+        # the spread of that schedule's cycle lengths.
+        self.assertEqual(
+            [span["name"] for span in spans], ["operational cycle", "operational cycle"]
+        )
+        self.assertEqual([span["dur"] for span in spans], [1000.0, 1000.0])
+        self.assertEqual(spans[0]["args"], {"cycle": 1, "schedule": "operational"})
+        where = (spans[0]["pid"], spans[0]["tid"])
+        self.assertEqual(tracks[where], "cycles")
+        ticks = next(event for event in document["traceEvents"] if event.get("cat") == "tick")
+        self.assertLess(sorting[where], sorting[(ticks["pid"], ticks["tid"])])
+        mark = next(event for event in document["traceEvents"] if event["ph"] == "i")
+        self.assertEqual(mark["name"], "operational cycle (the trace ends in it)")
 
     def test_a_tick_that_ends_without_a_start_is_reported(self):
         keep, path = written(MODES)
