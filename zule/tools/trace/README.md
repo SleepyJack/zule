@@ -70,10 +70,18 @@ span there, from its start to the end of its processing, the way an execution
 is: drawn as two marks they land on top of each other, a tick's processing
 being shorter than most timebases can tell.
 
+A cycle is a span too, on a `cycles` track above the ticks, from one slot 0 to
+the next, carrying its number and the schedule it ran under. It frames a turn
+of the schedule for reading, and the spread of those spans is how steadily the
+run kept time. Only a tick start says where a cycle begins, so a trace without
+tick events has no cycles rather than guessed ones, and the cycles are numbered
+within the trace: the scheduler's own count is not recorded, and a trace that
+joined a run late never saw the cycles before it.
+
 Spans are named for what a viewer should count together, since Perfetto's
 statistics group them by name: an execution by its task, and every tick simply
 `tick`, so one selection covers the ticks of a run rather than the ticks of one
-slot. What each span was about — the window, the wait before it, the slot a
+slot; every cycle is `cycle`, for the same reason. What each span was about — the window, the wait before it, the slot a
 tick processed — is in its arguments, which a selected span shows.
 
 A span's duration is what the target's timebase measured, so a task shorter than
