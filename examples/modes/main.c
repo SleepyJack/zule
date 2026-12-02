@@ -86,10 +86,12 @@ int main(void) {
         (void)fprintf(stderr, "Zule stopped: %u\n", (unsigned int)result);
     }
     if (fault_seen) {
-        (void)fprintf(stderr, "Fault %u in schedule %u, window %zu, at slot %u (cycle %u)\n",
-                      (unsigned int)last_fault.reason, (unsigned int)last_fault.schedule_id,
-                      last_fault.window_index, (unsigned int)last_fault.slot,
-                      (unsigned int)last_fault.cycle_count);
+        /* Casts rather than %zu: a target's C library may be a small one, and
+         * newlib-nano's printf has no length modifiers. */
+        (void)fprintf(stderr, "Fault %lu in schedule %lu, window %lu, at slot %lu (cycle %lu)\n",
+                      (unsigned long)last_fault.reason, (unsigned long)last_fault.schedule_id,
+                      (unsigned long)last_fault.window_index, (unsigned long)last_fault.slot,
+                      (unsigned long)last_fault.cycle_count);
     }
     /* Termination is this example's successful end; anything else is a failure. */
     return result == ZULE_RESULT_TERMINATED ? 0 : 1;

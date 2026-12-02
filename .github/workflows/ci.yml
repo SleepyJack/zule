@@ -200,6 +200,15 @@ jobs:
           python tools/check_examples.py --target qemu-mps2-an385
           --example minimal --example showcase
 
+      # The NUCLEO board cannot be run here, so its build is the guard: it
+      # keeps the board support and its linker script compiling and linking.
+      - name: Build for the NUCLEO board
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp
+          --volume "$PWD:/work" --workdir /work zule-dev:ci
+          python tools/build_presets.py --preset nucleo-f411re
+          examples/minimal examples/showcase examples/modes
+
       # The trace example on the target it is published from, where the
       # timebase is SysTick rather than the host's microsecond.
       - name: Check the trace path in QEMU
