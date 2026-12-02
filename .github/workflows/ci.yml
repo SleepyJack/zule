@@ -206,7 +206,8 @@ jobs:
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp
           --volume "$PWD:/work" --workdir /work zule-dev:ci
-          python tools/build_presets.py --preset nucleo-f411re examples/minimal
+          python tools/build_presets.py --preset nucleo-f411re
+          examples/minimal examples/showcase examples/modes
 
       # The trace example on the target it is published from, where the
       # timebase is SysTick rather than the host's microsecond.

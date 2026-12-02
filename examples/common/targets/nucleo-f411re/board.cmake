@@ -5,14 +5,16 @@ set(EXAMPLE_NUCLEO_F411RE_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
 # example_nucleo_f411re_board(<executable>)
 #
-# Add the start-up code and linker script to <executable>, which links with
-# newlib-nano, the Arm GNU toolchain's small C library, and its stub system
-# calls: this board has no console, so nothing reaches a host. Also write
+# Add the start-up code, console and linker script to <executable>, which links
+# with newlib-nano, the Arm GNU toolchain's small C library, and its stub system
+# calls, except the one this board support defines: output goes to USART2, which
+# the board's ST-LINK presents as a virtual serial port. Also write
 # <executable>.bin beside the ELF file, which is what the on-board debugger's
 # mass storage device takes.
 function(example_nucleo_f411re_board executable)
     target_sources(${executable} PRIVATE
-        "${EXAMPLE_NUCLEO_F411RE_DIR}/startup.S" "${EXAMPLE_NUCLEO_F411RE_DIR}/board.c")
+        "${EXAMPLE_NUCLEO_F411RE_DIR}/startup.S" "${EXAMPLE_NUCLEO_F411RE_DIR}/board.c"
+        "${EXAMPLE_NUCLEO_F411RE_DIR}/uart.c")
     target_link_options(${executable} PRIVATE
         -nostartfiles --specs=nano.specs --specs=nosys.specs
         "-T${EXAMPLE_NUCLEO_F411RE_DIR}/nucleo-f411re.ld")

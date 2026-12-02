@@ -24,10 +24,18 @@
       "inherits": "example",
       "toolchainFile": "${sourceDir}/../../zule/ports/cortex_m/arm-none-eabi.cmake",
       "cacheVariables": { "CMAKE_C_FLAGS": "-mcpu=cortex-m3 -mthumb" }
+    },
+    {
+      "name": "nucleo-f411re",
+      "displayName": "The showcase example on ST's NUCLEO-F411RE (Cortex-M4), with the Cortex-M port",
+      "inherits": "example",
+      "toolchainFile": "${sourceDir}/../../zule/ports/cortex_m/arm-none-eabi.cmake",
+      "cacheVariables": { "CMAKE_C_FLAGS": "-mcpu=cortex-m4 -mthumb" }
     }
   ],
   "buildPresets": [
     { "name": "posix", "configurePreset": "posix" },
-    { "name": "qemu-mps2-an385", "configurePreset": "qemu-mps2-an385" }
+    { "name": "qemu-mps2-an385", "configurePreset": "qemu-mps2-an385" },
+    { "name": "nucleo-f411re", "configurePreset": "nucleo-f411re" }
   ]
 }
