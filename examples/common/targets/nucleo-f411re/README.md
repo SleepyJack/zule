@@ -59,10 +59,3 @@ USB device; they run on the machine the board is plugged into.
 With OpenOCD or pyOCD serving GDB, `arm-none-eabi-gdb` attaches to the running
 program, and the scheduler's state is in `scheduler`, a file-scope object of
 `zule_scheduler.c`, whose `cycle_count` and `slot` advance while ticks arrive.
-
-A debugger can also show the part's peripherals by name, including SysTick's
-registers, given ST's System View Description for the part. The SVD is ST's to
-distribute, so it is not kept here: it comes with ST's CMSIS device pack, or
-from [cmsis-svd](https://github.com/cmsis-svd/cmsis-svd-data), and a debugger
-is pointed at it in its own configuration, such as pyOCD's `--pack` or the
-`svd` setting of a Cortex-Debug launch configuration.
