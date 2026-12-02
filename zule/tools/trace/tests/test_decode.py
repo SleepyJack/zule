@@ -295,7 +295,10 @@ class RenderingTests(unittest.TestCase):
         span = next(
             event for event in document["traceEvents"] if event.get("cat") == "tick"
         )
-        self.assertEqual((span["name"], span["ts"], span["dur"]), ("slot 3", 0.0, 40.0))
+        # Every tick shares a name, so a viewer's statistics cover them all,
+        # and the slot it processed is an argument.
+        self.assertEqual((span["name"], span["ts"], span["dur"]), ("tick", 0.0, 40.0))
+        self.assertEqual(span["args"]["slot"], 3)
         self.assertEqual(tracks[(span["pid"], span["tid"])], "ticks")
         self.assertEqual(groups[span["pid"]], "run")
         # The tick the trace ends in has no span, so it is marked instead, and

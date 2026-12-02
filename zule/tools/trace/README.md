@@ -70,6 +70,12 @@ span there, from its start to the end of its processing, the way an execution
 is: drawn as two marks they land on top of each other, a tick's processing
 being shorter than most timebases can tell.
 
+Spans are named for what a viewer should count together, since Perfetto's
+statistics group them by name: an execution by its task, and every tick simply
+`tick`, so one selection covers the ticks of a run rather than the ticks of one
+slot. What each span was about — the window, the wait before it, the slot a
+tick processed — is in its arguments, which a selected span shows.
+
 A span's duration is what the target's timebase measured, so a task shorter than
 one count reads as zero, and Perfetto draws it as a mark rather than a bar. That
 is a resolution to raise on the target, not a missing event.

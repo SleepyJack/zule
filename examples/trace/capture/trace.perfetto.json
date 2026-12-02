@@ -301,7 +301,7 @@
       }
     },
     {
-      "name": "slot 0",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 10000.0,
@@ -313,7 +313,7 @@
       }
     },
     {
-      "name": "slot 1",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 20000.0,
@@ -325,7 +325,7 @@
       }
     },
     {
-      "name": "slot 2",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 30000.0,
@@ -337,7 +337,7 @@
       }
     },
     {
-      "name": "slot 3",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 40000.0,
@@ -349,7 +349,7 @@
       }
     },
     {
-      "name": "slot 0",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 50000.0,
@@ -361,7 +361,7 @@
       }
     },
     {
-      "name": "slot 1",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 60000.0,
@@ -373,7 +373,7 @@
       }
     },
     {
-      "name": "slot 2",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 70000.0,
@@ -385,7 +385,7 @@
       }
     },
     {
-      "name": "slot 3",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 80000.0,
@@ -397,7 +397,7 @@
       }
     },
     {
-      "name": "slot 4",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 90000.0,
@@ -409,7 +409,7 @@
       }
     },
     {
-      "name": "slot 5",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 100000.0,
@@ -421,7 +421,7 @@
       }
     },
     {
-      "name": "slot 6",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 110000.0,
@@ -433,7 +433,7 @@
       }
     },
     {
-      "name": "slot 7",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 120000.0,
@@ -445,7 +445,7 @@
       }
     },
     {
-      "name": "slot 8",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 130000.0,
@@ -457,7 +457,7 @@
       }
     },
     {
-      "name": "slot 9",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 140000.0,
@@ -469,7 +469,7 @@
       }
     },
     {
-      "name": "slot 0",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 150000.0,
@@ -481,7 +481,7 @@
       }
     },
     {
-      "name": "slot 1",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 160000.0,
@@ -493,7 +493,7 @@
       }
     },
     {
-      "name": "slot 2",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 170000.0,
@@ -505,7 +505,7 @@
       }
     },
     {
-      "name": "slot 3",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 180000.0,
@@ -517,7 +517,7 @@
       }
     },
     {
-      "name": "slot 4",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 190000.0,
@@ -529,7 +529,7 @@
       }
     },
     {
-      "name": "slot 5",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 200000.0,
@@ -541,7 +541,7 @@
       }
     },
     {
-      "name": "slot 6",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 210000.0,
@@ -553,7 +553,7 @@
       }
     },
     {
-      "name": "slot 7",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 220000.0,
@@ -565,7 +565,7 @@
       }
     },
     {
-      "name": "slot 8",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 230000.0,
@@ -577,7 +577,7 @@
       }
     },
     {
-      "name": "slot 9",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 240000.0,
@@ -589,7 +589,7 @@
       }
     },
     {
-      "name": "slot 0",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 250000.0,
@@ -601,7 +601,7 @@
       }
     },
     {
-      "name": "slot 1",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 260000.0,
@@ -613,7 +613,7 @@
       }
     },
     {
-      "name": "slot 2",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 270000.0,
@@ -625,7 +625,7 @@
       }
     },
     {
-      "name": "slot 3",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 280000.0,
@@ -637,7 +637,7 @@
       }
     },
     {
-      "name": "slot 4",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 290000.0,
@@ -649,7 +649,7 @@
       }
     },
     {
-      "name": "slot 5",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 300000.0,
@@ -661,7 +661,7 @@
       }
     },
     {
-      "name": "slot 6",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 310000.0,
@@ -673,7 +673,7 @@
       }
     },
     {
-      "name": "slot 7",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 320000.0,
@@ -685,7 +685,7 @@
       }
     },
     {
-      "name": "slot 8",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 330000.0,
@@ -697,7 +697,7 @@
       }
     },
     {
-      "name": "slot 9",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 340000.0,
@@ -709,7 +709,7 @@
       }
     },
     {
-      "name": "slot 0",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 350000.0,
@@ -721,7 +721,7 @@
       }
     },
     {
-      "name": "slot 1",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 360000.0,
@@ -733,7 +733,7 @@
       }
     },
     {
-      "name": "slot 2",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 370000.0,
@@ -745,7 +745,7 @@
       }
     },
     {
-      "name": "slot 3",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 380000.0,
@@ -757,7 +757,7 @@
       }
     },
     {
-      "name": "slot 4",
+      "name": "tick",
       "cat": "tick",
       "ph": "X",
       "ts": 390000.0,

@@ -201,7 +201,11 @@ def perfetto(timeline: Timeline) -> str:
             continue
         events.append(
             {
-                "name": f"slot {tick.slot}",
+                # Every tick shares one name, because a viewer aggregates
+                # slices by name: naming each one for its slot would give
+                # statistics per slot and none for the ticks as a whole. The
+                # slot is an argument, where a selected tick still shows it.
+                "name": "tick",
                 "cat": "tick",
                 "ph": "X",
                 "ts": tick.start_us,
