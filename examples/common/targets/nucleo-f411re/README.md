@@ -11,6 +11,8 @@ It provides building blocks and knows nothing about the examples:
 - [`board.c`](board.c): start-up, which initialises memory and runs `main()`.
 - [`nucleo-f411re.ld`](nucleo-f411re.ld): the linker script, placing code in
   flash at `0x08000000` and data, heap and stack in SRAM.
+- [`uart.c`](uart.c): the console, USART2, and the C library's `_write()`, so
+  `printf()` and friends reach it.
 - [`board.cmake`](board.cmake): `example_nucleo_f411re_board()` adds all of the
   above to an example's executable, links newlib-nano with stub system calls,
   and writes a `.bin` beside the ELF file.
@@ -27,12 +29,24 @@ against the same oscillator, so it is reported faithfully; an absolute frequency
 is not, and the board's external oscillator and the PLL would be set up here
 when that matters.
 
-## No console
+## The console
 
-This board support prints nothing: the part's UART, and its route to the
-ST-LINK's virtual serial port, are not set up here, and semihosting needs a
-debugger attached to answer it. An application is therefore watched with a
-debugger rather than read on a terminal.
+What an application prints goes to USART2 at 115200 baud, 8 bits, no parity,
+one stop bit. The ST-LINK bridges that to the virtual serial port it presents
+over the same USB cable, so a terminal on the host reads it:
+
+```sh
+screen /dev/ttyACM0 115200
+```
+
+Transmitting blocks until the character before it has gone, so output costs an
+application real time, as it does on any board: at 115200 baud a character is
+87 us, and a line of forty is 3.5 ms. A task that prints is spending its window
+on it.
+
+Output and errors share the one console, since the board has one. Semihosting
+is not used: it answers only with a debugger attached, where this works from a
+USB cable alone.
 
 ## Programming the board
 
@@ -56,6 +70,8 @@ USB device; they run on the machine the board is plugged into.
 
 ## Watching it run
 
-With OpenOCD or pyOCD serving GDB, `arm-none-eabi-gdb` attaches to the running
-program, and the scheduler's state is in `scheduler`, a file-scope object of
-`zule_scheduler.c`, whose `cycle_count` and `slot` advance while ticks arrive.
+Most examples say what they are doing on the console. For one that does not,
+such as [minimal](../../../minimal/README.md), OpenOCD or pyOCD serving GDB lets
+`arm-none-eabi-gdb` attach to the running program, where the scheduler's state
+is in `scheduler`, a file-scope object of `zule_scheduler.c`, whose
+`cycle_count` and `slot` advance while ticks arrive.
