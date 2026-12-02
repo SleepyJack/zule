@@ -188,10 +188,14 @@ def perfetto(timeline: Timeline) -> str:
         # the spread of their lengths is the drift of the run.
         pid, tid = track(run_group(), _CYCLE_TRACK, "cycles", 1)
         arguments = {"cycle": cycle.number, "schedule": cycle.schedule}
+        # Named for its schedule, because a viewer counts by name and two
+        # schedules have two cycle lengths: counting them together would
+        # average a distribution that has no single shape.
+        name = f"{cycle.schedule} cycle"
         if cycle.duration_us is None:
             events.append(
                 {
-                    "name": "cycle (the trace ends in it)",
+                    "name": f"{name} (the trace ends in it)",
                     "ph": "i",
                     "s": "t",
                     "ts": cycle.start_us,
@@ -203,7 +207,7 @@ def perfetto(timeline: Timeline) -> str:
             continue
         events.append(
             {
-                "name": "cycle",
+                "name": name,
                 "cat": "cycle",
                 "ph": "X",
                 "ts": cycle.start_us,

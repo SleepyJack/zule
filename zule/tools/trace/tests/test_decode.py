@@ -394,9 +394,11 @@ class RenderingTests(unittest.TestCase):
             if event["name"] == "thread_sort_index"
         }
         spans = [event for event in document["traceEvents"] if event.get("cat") == "cycle"]
-        # Every cycle shares a name, so a viewer's statistics are the spread of
-        # cycle lengths, and the number and schedule are arguments.
-        self.assertEqual([span["name"] for span in spans], ["cycle", "cycle"])
+        # Cycles of one schedule share a name, so a viewer's statistics are
+        # the spread of that schedule's cycle lengths.
+        self.assertEqual(
+            [span["name"] for span in spans], ["operational cycle", "operational cycle"]
+        )
         self.assertEqual([span["dur"] for span in spans], [1000.0, 1000.0])
         self.assertEqual(spans[0]["args"], {"cycle": 1, "schedule": "operational"})
         where = (spans[0]["pid"], spans[0]["tid"])
@@ -404,7 +406,7 @@ class RenderingTests(unittest.TestCase):
         ticks = next(event for event in document["traceEvents"] if event.get("cat") == "tick")
         self.assertLess(sorting[where], sorting[(ticks["pid"], ticks["tid"])])
         mark = next(event for event in document["traceEvents"] if event["ph"] == "i")
-        self.assertEqual(mark["name"], "cycle (the trace ends in it)")
+        self.assertEqual(mark["name"], "operational cycle (the trace ends in it)")
 
     def test_a_tick_that_ends_without_a_start_is_reported(self):
         keep, path = written(MODES)

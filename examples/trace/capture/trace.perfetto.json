@@ -301,7 +301,7 @@
       }
     },
     {
-      "name": "cycle",
+      "name": "startup cycle",
       "cat": "cycle",
       "ph": "X",
       "ts": 10000.0,
@@ -314,7 +314,7 @@
       }
     },
     {
-      "name": "cycle",
+      "name": "operational cycle",
       "cat": "cycle",
       "ph": "X",
       "ts": 50000.0,
@@ -327,7 +327,7 @@
       }
     },
     {
-      "name": "cycle",
+      "name": "operational cycle",
       "cat": "cycle",
       "ph": "X",
       "ts": 150000.0,
@@ -340,7 +340,7 @@
       }
     },
     {
-      "name": "cycle",
+      "name": "operational cycle",
       "cat": "cycle",
       "ph": "X",
       "ts": 250000.0,
@@ -353,7 +353,7 @@
       }
     },
     {
-      "name": "cycle (the trace ends in it)",
+      "name": "operational cycle (the trace ends in it)",
       "ph": "i",
       "s": "t",
       "ts": 350000.0,
