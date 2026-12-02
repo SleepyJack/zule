@@ -187,7 +187,14 @@ sections, the tick, idle, and the timebase, with
   tick timing and interrupt latency, `WFI` waking while masked, and the
   timebase, including a period starting between its counter and pending-flag
   reads, which QEMU does not reach. Cross-check against the DWT cycle counter
-  and a logic analyser, and add the board as a target for the examples.
+  and a logic analyser. The board is a target of the
+  [minimal example](../examples/minimal/README.md) already, with
+  [board support](../examples/common/targets/nucleo-f411re/README.md) that
+  starts the part on its reset clock. What it still needs: a console, since
+  there is none and semihosting needs a debugger, which means the part's UART
+  and its route to the ST-LINK's virtual serial port; the other examples, once
+  there is something to read; and a program of its own for the measurements
+  above, which are not what an example is for.
 - Consider masking only the tick and lower priorities through BASEPRI on Armv7-M
   and later, so critical sections do not delay higher-priority interrupts.
   Interrupts masked through BASEPRI do not wake `WFI`, so idle would still mask
