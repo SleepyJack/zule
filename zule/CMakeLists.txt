@@ -92,7 +92,8 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(zule_warnings INTERFACE -Wall -Wextra -Wpedantic)
 endif()
 
-# The port, and the port tests that run whichever port is selected.
+# The selected port, and the port tests that are built even when it is
+# another port's sources they test.
 add_subdirectory(ports)
 
 # Zule's sources, read from the single list in zule_sources.txt, as absolute

@@ -169,10 +169,11 @@ reads. Its `CMakeLists.txt` defines the same target shape as a custom port, plus
 tests in `tests/` built when `ZULE_BUILD_TESTS` is on and the port is selected.
 See [`zule/ports/posix/`](../zule/ports/posix) for an example.
 
-Tests of a port's logic that run whichever port is selected, such as the
-Cortex-M port's host tests against fake registers, are added by
-`zule/ports/CMakeLists.txt` instead, since a port's own directory is read only
-when that port is the one chosen.
+Some of a port's tests are worth running even in a build that selected a
+different port: the Cortex-M port's host tests compile its sources against fake
+registers, so they need no Cortex-M and no `ZULE_PORT=cortex_m`. Those are added
+by `zule/ports/CMakeLists.txt`, which is always read, rather than by the port's
+own directory, which is read only when that port is the selected one.
 
 ### Testing a port
 
