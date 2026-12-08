@@ -17,7 +17,7 @@ each project defines its own, in its `CMakePresets.json`, and builds to
 
 ## Host tests
 
-### Core and port tests
+### Unit and port tests
 
 ```sh
 cd zule
@@ -25,6 +25,12 @@ cmake --preset tests
 cmake --build --preset tests
 ctest --preset tests
 ```
+
+`ZULE_PORT` decides only which port's own tests the preset builds, and which
+port the Zule library links; the `tests` preset selects POSIX. The core and
+module tests do not use it — each test configuration builds Zule's sources
+against the test port instead — so what they check never depends on the host's
+threads or timers.
 
 - **Core and module tests** in `zule/core/tests/` and `zule/modules/tests/`
   run against a deterministic test port, with a scripted timebase, so they
@@ -273,8 +279,8 @@ every step inside it:
 
 | Job | Runs |
 | --- | --- |
-| Tests and formatting | Handwritten and generated C formatting, the schedule tool tests, the core and port tests, and the examples on POSIX. |
-| Tests under sanitizers | The core and port tests with the `sanitize` preset. |
+| Tests and formatting | Handwritten and generated C formatting, the schedule tool tests, the unit and port tests, and the examples on POSIX. |
+| Tests under sanitizers | The unit and port tests with the `sanitize` preset. |
 | Static checks | Every static check preset. |
 | Target tests | The Cortex-M port's target tests, the core tests, and the examples, in QEMU. |
 

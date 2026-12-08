@@ -4,7 +4,7 @@
   "configurePresets": [
     {
       "name": "tests",
-      "displayName": "Zule's core and port tests, with the POSIX port",
+      "displayName": "Zule's unit tests and its ports' tests, with POSIX as the selected port",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/../build/zule",
       "cacheVariables": {
@@ -16,7 +16,7 @@
     {
       "name": "sanitize",
       "inherits": "tests",
-      "displayName": "Zule's core and port tests, under UndefinedBehaviorSanitizer and AddressSanitizer",
+      "displayName": "Zule's unit tests and its ports' tests, under UndefinedBehaviorSanitizer and AddressSanitizer",
       "binaryDir": "${sourceDir}/../build/zule-sanitize",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
