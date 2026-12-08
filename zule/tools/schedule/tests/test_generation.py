@@ -24,9 +24,9 @@ def compile_command(compiler: str, harness: Path, output: Path, executable: Path
     return [
         compiler, "-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic",
         "-I", str(core_dir / "api"), "-I", str(core_dir / "inc"),
-        "-I", str(ZULE_DIR / "tests/port"), "-I", str(ZULE_DIR / "ports"),
+        "-I", str(ZULE_DIR / "tests/common/port"), "-I", str(ZULE_DIR / "ports"),
         "-I", str(ZULE_DIR / "modules/api"), "-I", str(ZULE_DIR / "modules/inc"),
-        str(harness), str(output), *zule_sources(), str(ZULE_DIR / "tests/port/zule_port.c"),
+        str(harness), str(output), *zule_sources(), str(ZULE_DIR / "tests/common/port/zule_port.c"),
         "-o", str(executable),
     ]
 

@@ -7,12 +7,12 @@ project(zule_tests LANGUAGES C)
 # repository adds Zule as a subdirectory, whether it is an application, an
 # example, or a test.
 #
-# This directory is the host build alone. What the host and the targets share
-# sits beside it, in tests/: the list of unit tests, the deterministic test
-# port, and the board support a target build needs.
+# This directory is the host build alone. Each directory beside it is another
+# build; what they share is in common/: the list of unit tests, the
+# deterministic test port, and the board support a target build needs.
 #
 # Each area keeps its own tests and the list of them, in core/tests and
-# modules/tests; ../unit_tests.cmake is what says the set exists, and the
+# modules/tests; ../common/unit_tests.cmake is what says the set exists, and the
 # target build in tests/qemu includes the same file, so neither can run a
 # different set from the other. This project supplies the host's half: a static
 # library per configuration and a program per test; see harness.cmake.
@@ -32,7 +32,7 @@ add_subdirectory(../.. zule)
 get_target_property(ZULE_SOURCES zule SOURCES)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/harness.cmake")
-include("${CMAKE_CURRENT_SOURCE_DIR}/../unit_tests.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../common/unit_tests.cmake")
 
 # The ports' tests. The POSIX port's run the real port, which this project
 # selects above; the Cortex-M port's host tests compile that port's sources

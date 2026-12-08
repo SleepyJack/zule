@@ -5,7 +5,7 @@ project(zule_qemu_tests LANGUAGES C ASM)
 # since it builds with the target's toolchain, and this directory is its half:
 # what a test configuration and a test are when built for the target and run in
 # an emulator. The tests themselves are the same ones the host build runs, in
-# the same configurations, from ../unit_tests.cmake, against the same
+# the same configurations, from ../common/unit_tests.cmake, against the same
 # deterministic test port, so this shows Zule behaves the same with the
 # target's compiler, type sizes, and arithmetic.
 
@@ -14,9 +14,9 @@ project(zule_qemu_tests LANGUAGES C ASM)
 set(ZULE_PORT stub CACHE STRING "Zule port")
 set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
 add_subdirectory(../.. zule)
-include(../targets/qemu-mps2-an385/target.cmake)
+include(../common/targets/qemu-mps2-an385/target.cmake)
 get_target_property(zule_sources zule SOURCES)
-set(ZULE_TEST_PORT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../port")
+set(ZULE_TEST_PORT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../common/port")
 
 enable_testing()
 
@@ -42,4 +42,4 @@ function(zule_add_test name source config)
     zule_target_qemu_mps2_an385_add_test(${name} ${name}_tests)
 endfunction()
 
-include(../unit_tests.cmake)
+include(../common/unit_tests.cmake)

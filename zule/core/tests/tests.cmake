@@ -1,7 +1,7 @@
 # The core's test configurations and the tests in each, shared by every build
 # of them: on the host, from CMakeLists.txt here, and on targets, such as
 # qemu/. The includer defines zule_add_test_config(<config> [<definition>...])
-# and zule_add_test(<name> <source> <config>); see zule/tests/harness.cmake.
+# and zule_add_test(<name> <source> <config>); see zule/tests/host/harness.cmake.
 set(ZULE_TEST_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
 # Default settings: hooks, the timebase, and checks are compiled away.
