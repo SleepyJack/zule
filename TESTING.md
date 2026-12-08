@@ -5,7 +5,7 @@ Zule is checked in three ways, each with its own place in the repository:
 | Kind | What it shows | Where |
 | --- | --- | --- |
 | [Host tests](#host-tests) | Behaviour of the core, modules, ports, and schedule tool, run on the build machine. | `zule/core/tests/`, `zule/modules/tests/`, `zule/ports/<port>/tests/`, `zule/tools/schedule/tests/`, and the [examples](examples/README.md) |
-| [Target tests](#target-tests) | Behaviour on a target, for now in QEMU. | `zule/ports/<port>/tests/qemu/`, with board support in `zule/tests/common/targets/` |
+| [Target tests](#target-tests) | Behaviour on a target, for now in QEMU. | `zule/ports/<port>/tests/qemu/` and `zule/tests/unit/qemu/`, with board support in `zule/tests/targets/` |
 | [Static checks](#static-checks) | That Zule compiles and links cleanly for target cores, and passes static analysis, including MISRA C:2012. Nothing runs. | `zule/tests/static/` |
 
 The commands below assume the development environment from
@@ -20,20 +20,20 @@ each project defines its own, in its `CMakePresets.json`, and builds to
 ### Unit tests
 
 ```sh
-cd zule/tests/host
+cd zule/tests/unit/host
 cmake --preset tests
 cmake --build --preset tests
 ctest --preset tests
 ```
 
-[`zule/tests/host/`](zule/tests/host) is a project of its own, like the target
+[`zule/tests/unit/host/`](zule/tests/unit/host) is a project of its own, like the target
 test projects: it adds Zule as a subdirectory the way an application would,
 then adds the tests it runs. Nothing in Zule's own directories adds a test, so
 an application that adds Zule builds none.
 
 Its tests are the core's, in `zule/core/tests/`, and the modules', in
 `zule/modules/tests/`. Each test configuration builds Zule's sources against
-the **test port** in `zule/tests/common/port/`: an implementation of the port
+the **test port** in `zule/tests/unit/port/`: an implementation of the port
 contract a test scripts, delivering a tick on demand and stepping the timebase
 by a known amount, so a result never depends on host timing. The port the
 library itself links is therefore beside the point, and this project selects
@@ -41,11 +41,11 @@ the **stub port**, the do-nothing one that exists so the library links
 anywhere, as the target build does.
 
 The `sanitize` preset builds and runs the unit tests under
-UndefinedBehaviorSanitizer and AddressSanitizer, in `build/zule-sanitize/`. Any
+UndefinedBehaviorSanitizer and AddressSanitizer, in `build/unit-host-sanitize/`. Any
 undefined behaviour or invalid memory access they detect fails the test:
 
 ```sh
-cd zule/tests/host
+cd zule/tests/unit/host
 cmake --preset sanitize
 cmake --build --preset sanitize
 ctest --preset sanitize
@@ -155,7 +155,7 @@ there only to catch a hang.
 ## Target tests
 
 Target tests run on a target, for now
-[`qemu-mps2-an385`](zule/tests/common/targets/qemu-mps2-an385/README.md): QEMU's
+[`qemu-mps2-an385`](zule/tests/targets/qemu-mps2-an385/README.md): QEMU's
 emulation of Arm's MPS2 reference board with a Cortex-M3. Each is a standalone
 project, since it builds with the target's toolchain, with a preset per target
 and `ctest` running QEMU:
@@ -167,14 +167,14 @@ cmake --build --preset qemu-mps2-an385
 ctest --preset qemu-mps2-an385
 ```
 
-The **core tests** also run on the target, from
-[`zule/tests/qemu/`](zule/tests/qemu): the same tests, in the same
+The **unit tests** also run on the target, from
+[`zule/tests/unit/qemu/`](zule/tests/unit/qemu): the same tests, in the same
 configurations, against the same deterministic test port as on the host, listed
 once each in [`zule/core/tests/tests.cmake`](zule/core/tests/tests.cmake) and
 [`zule/modules/tests/tests.cmake`](zule/modules/tests/tests.cmake), which both
-builds reach through [`zule/tests/common/unit_tests.cmake`](zule/tests/common/unit_tests.cmake).
-They show
-that the core behaves the same with the target's compiler, type sizes, and
+builds reach through
+[`zule/tests/unit/unit_tests.cmake`](zule/tests/unit/unit_tests.cmake). They
+show that the core behaves the same with the target's compiler, type sizes, and
 arithmetic. Each test is its own program, run in QEMU, and a failed `assert()`
 prints its condition and fails the test.
 
@@ -216,7 +216,7 @@ which is how CI runs the static checks and the target tests:
 
 ```sh
 python tools/build_presets.py zule/tests/static         # every static check
-python tools/build_presets.py zule/tests/qemu          # build and run on the target
+python tools/build_presets.py zule/tests/unit/qemu      # build and run on the target
 python tools/build_presets.py --list zule/tests/static  # what it would build
 ```
 
@@ -272,12 +272,13 @@ code rather than suppress the finding; see
   in that directory's `tests.cmake`, in a test configuration with the settings
   it needs. It then runs on the host and on the target.
 - **A module's behaviour:** the same, in `zule/modules/tests/`. Both lists are
-  named by [`zule/tests/common/unit_tests.cmake`](zule/tests/common/unit_tests.cmake), which
-  the host build and the target build each include, so a test added to either
-  list runs in both. The functions they call are supplied by whichever build
-  includes them: the host's are in
-  [`zule/tests/host/harness.cmake`](zule/tests/host/harness.cmake), which builds every
-  configuration against the deterministic test port in `zule/tests/common/port/`.
+  named by [`zule/tests/unit/unit_tests.cmake`](zule/tests/unit/unit_tests.cmake),
+  which the host build and the target build each include, so a test added to
+  either list runs in both. The functions they call are supplied by whichever
+  build includes them: the host's are in
+  [`zule/tests/unit/host/harness.cmake`](zule/tests/unit/host/harness.cmake), which
+  builds every configuration against the deterministic test port in
+  `zule/tests/unit/port/`.
 - **A port:** host tests in the port's `tests/`, or `tests/host/` for a port
   that also has target tests, in `tests/qemu/`. Each of those directories is a
   project of its own, with a `CMakeLists.txt` that adds Zule and selects a port
@@ -285,18 +286,19 @@ code rather than suppress the finding; see
   `CMakePresets.json` that CI then builds.
   [Testing a port](doc/port.md#testing-a-port) lists what to cover.
 - **Support for another emulated board:** a directory in
-  `zule/tests/common/targets/`, like `qemu-mps2-an385/`, with its startup code,
-  linker script, and CMake helper.
-
-Every directory in `zule/tests/` is a build of its own — `host/`, `qemu/` and
-`static/`, each with its own `CMakeLists.txt` and presets — except `common/`,
-which holds what those builds share and builds nothing: the board support, the
-deterministic test port, and the list of unit tests.
+  `zule/tests/targets/`, like `qemu-mps2-an385/`, with its startup code, linker
+  script, and CMake helper.
 - **The schedule tool:** a test module in `zule/tools/schedule/tests/`, with JSON
   cases in its `fixtures/`.
 - **A static check for a new core, port, or feature set:** a preset in
   `zule/tests/static/CMakePresets.json`, which CI then builds, since it builds
   every preset the file offers.
+
+`zule/tests/` holds the checks that are not a port's: `unit/`, the unit tests,
+whose `host/` and `qemu/` are two builds of one set of tests and share the list
+and the test port beside them, and `static/`, the static checks. Beside both,
+`targets/` holds board support and builds nothing of its own: it is shared, so
+the Cortex-M port's target tests include it too.
 
 ## Continuous integration
 

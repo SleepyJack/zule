@@ -35,7 +35,7 @@ and the Arm GNU toolchain, from your system;
 Build Zule with the POSIX port and run its tests:
 
 ```sh
-cd zule/tests/host
+cd zule/tests/unit/host
 cmake --preset tests
 cmake --build --preset tests
 ctest --preset tests
