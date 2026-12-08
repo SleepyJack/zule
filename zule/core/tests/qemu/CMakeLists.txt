@@ -26,7 +26,7 @@ function(zule_add_test_config name)
     add_library(${name} STATIC ${zule_core_sources} "${ZULE_TEST_PORT_DIR}/zule_port.c")
     target_include_directories(${name} PUBLIC "${ZULE_TEST_PORT_DIR}")
     target_compile_definitions(${name} PUBLIC ${ARGN})
-    target_link_libraries(${name} PUBLIC zule_port_api zule_schedule_internal PRIVATE zule_warnings)
+    target_link_libraries(${name} PUBLIC zule_port_api zule_internal PRIVATE zule_warnings)
 endfunction()
 
 # zule_add_test(<name> <source> <config>)

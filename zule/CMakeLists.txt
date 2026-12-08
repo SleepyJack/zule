@@ -77,13 +77,14 @@ add_library(zule::port_api ALIAS zule_port_api)
 target_include_directories(zule_port_api INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/ports")
 target_link_libraries(zule_port_api INTERFACE zule_api)
 
-# Internal headers, for the Zule library, its tests, and generated schedules only:
-# the schedule types, and the modules' per-task storage that generated schedules
-# define.
-add_library(zule_schedule_internal INTERFACE)
-target_include_directories(zule_schedule_internal INTERFACE
+# Zule's internal headers, for the Zule library, its tests, and generated
+# schedules only. A generated schedule is an application's file, but it
+# implements an internal interface: the schedule types, and the modules'
+# per-task and per-schedule storage that it defines.
+add_library(zule_internal INTERFACE)
+target_include_directories(zule_internal INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/core/inc" "${CMAKE_CURRENT_SOURCE_DIR}/modules/inc")
-target_link_libraries(zule_schedule_internal INTERFACE zule_api)
+target_link_libraries(zule_internal INTERFACE zule_api)
 
 # Warning flags for Zule-owned targets; linked privately and not imposed on applications.
 add_library(zule_warnings INTERFACE)
@@ -113,7 +114,7 @@ add_library(zule STATIC ${ZULE_SOURCES})
 add_library(zule::zule ALIAS zule)
 target_link_libraries(zule
     PUBLIC zule_api
-    PRIVATE zule_schedule_internal zule_port_api zule::port zule_warnings)
+    PRIVATE zule_internal zule_port_api zule::port zule_warnings)
 
 add_subdirectory(core)
 

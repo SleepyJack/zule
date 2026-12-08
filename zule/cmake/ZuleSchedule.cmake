@@ -52,6 +52,6 @@ function(zule_add_schedule target)
     set_target_properties(${schedule_target} PROPERTIES
         C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
     target_link_libraries(${schedule_target}
-        PUBLIC zule::zule PRIVATE zule_schedule_internal zule_warnings)
+        PUBLIC zule::zule PRIVATE zule_internal zule_warnings)
     target_link_libraries(${target} PRIVATE ${schedule_target})
 endfunction()
