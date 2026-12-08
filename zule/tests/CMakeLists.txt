@@ -16,7 +16,7 @@ project(zule_tests LANGUAGES C)
 # The port tests are the selected port's own, which the preset makes POSIX, and
 # those a port keeps for the host whatever is selected; see ports/CMakeLists.txt.
 set(ZULE_PORT posix CACHE STRING "Zule port")
-set(ZULE_BUILD_TESTS ON CACHE BOOL "Build the core and port tests" FORCE)
+set(ZULE_BUILD_TESTS ON CACHE BOOL "Build the ports' tests" FORCE)
 
 # Before the ports are added, since a directory's add_test() is ignored unless
 # testing was enabled above it by then: the ports add their own tests.

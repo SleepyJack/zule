@@ -4,10 +4,11 @@ project(zule VERSION 0.1.0 LANGUAGES C)
 # Zule ownership domain: core, ports, and schedule tooling. Applications add this
 # directory, select a port, and link zule::zule. See doc/application.md.
 
-# The tests are a project of their own, in tests/, which turns this on and
-# calls enable_testing() as the top level must; see TESTING.md. An application
-# that adds Zule gets no test targets.
-option(ZULE_BUILD_TESTS "Build the core and port tests" OFF)
+# The only tests this directory can add are the ports': the rest are a project
+# of their own, in tests/, which adds this directory and turns this on; see
+# TESTING.md. Off by default, so an application that adds Zule gets no test
+# targets.
+option(ZULE_BUILD_TESTS "Build the ports' tests" OFF)
 set(ZULE_PORT "" CACHE STRING
     "Port directory under ports/, or 'external' for an application-defined zule::port")
 
