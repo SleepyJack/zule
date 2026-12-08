@@ -28,26 +28,22 @@ ctest --preset tests
 
 [`zule/tests/host/`](zule/tests/host) is a project of its own, like the target
 test projects: it adds Zule as a subdirectory the way an application would,
-then adds the tests it wants — the unit tests, whose host half it supplies, and the
-ports' tests, which the ports keep but do not add. Nothing in Zule's own
-directories adds a test, so an application that adds Zule builds none. It is the POSIX build:
-selecting that port is what adds the port's own tests and what the library
-built there links. The unit tests are untouched by the choice — each test
-configuration builds Zule's sources against the deterministic test port
-instead — which is why the target build selects the stub port, having no port
-of its own to test. The core and
-module tests do not use it — each test configuration builds Zule's sources
-against the test port instead — so what they check never depends on the host's
-threads or timers.
+then adds the tests it runs. Nothing in Zule's own directories adds a test, so
+an application that adds Zule builds none.
 
-- **Core and module tests** in `zule/core/tests/` and `zule/modules/tests/`
-  run against a deterministic test port, with a scripted timebase, so they
-  never depend on host timing.
-- **POSIX port tests** in `zule/ports/posix/tests/` run the real port, with
-  threads and timers.
-- **Cortex-M port host tests** in `zule/ports/cortex_m/tests/host/` compile the
-  port's C against fake registers and instructions, so they check its logic, not
-  the hardware.
+It runs three kinds of test, which differ in what they stand on:
+
+| Tests | Built from | Stand on |
+| --- | --- | --- |
+| The core's, in `zule/core/tests/`, and the modules', in `zule/modules/tests/` | Zule's sources, built once per test configuration | the **test port** in `zule/tests/common/port/`: an implementation of the port contract a test scripts, delivering a tick on demand and stepping the timebase by a known amount, so a result never depends on host timing |
+| The POSIX port's, in `zule/ports/posix/tests/` | that port's own sources | the host itself: real threads, timers and mutexes |
+| The Cortex-M port's, in `zule/ports/cortex_m/tests/host/` | that port's `zule_port.c` | **fake registers** in place of SysTick and the core's, so the port's logic runs on the build machine with no Arm in sight |
+
+`ZULE_PORT` is POSIX here because of the second row: selecting a port is what
+adds its tests, and what the library built here links. The first row ignores
+the choice entirely — which is why the target build, having no port of its own
+to test, selects the **stub port** instead, the do-nothing one that exists so
+that the library links anywhere.
 
 The `sanitize` preset builds and runs the same tests under
 UndefinedBehaviorSanitizer and AddressSanitizer, in `build/zule-sanitize/`. Any
