@@ -17,7 +17,7 @@ each project defines its own, in its `CMakePresets.json`, and builds to
 
 ## Host tests
 
-### Unit and port tests
+### Unit tests
 
 ```sh
 cd zule/tests/host
@@ -31,21 +31,16 @@ test projects: it adds Zule as a subdirectory the way an application would,
 then adds the tests it runs. Nothing in Zule's own directories adds a test, so
 an application that adds Zule builds none.
 
-It runs three kinds of test, which differ in what they stand on:
+Its tests are the core's, in `zule/core/tests/`, and the modules', in
+`zule/modules/tests/`. Each test configuration builds Zule's sources against
+the **test port** in `zule/tests/common/port/`: an implementation of the port
+contract a test scripts, delivering a tick on demand and stepping the timebase
+by a known amount, so a result never depends on host timing. The port the
+library itself links is therefore beside the point, and this project selects
+the **stub port**, the do-nothing one that exists so the library links
+anywhere, as the target build does.
 
-| Tests | Built from | Stand on |
-| --- | --- | --- |
-| The core's, in `zule/core/tests/`, and the modules', in `zule/modules/tests/` | Zule's sources, built once per test configuration | the **test port** in `zule/tests/common/port/`: an implementation of the port contract a test scripts, delivering a tick on demand and stepping the timebase by a known amount, so a result never depends on host timing |
-| The POSIX port's, in `zule/ports/posix/tests/` | that port's own sources | the host itself: real threads, timers and mutexes |
-| The Cortex-M port's, in `zule/ports/cortex_m/tests/host/` | that port's `zule_port.c` | **fake registers** in place of SysTick and the core's, so the port's logic runs on the build machine with no Arm in sight |
-
-`ZULE_PORT` is POSIX here because of the second row: selecting a port is what
-adds its tests, and what the library built here links. The first row ignores
-the choice entirely — which is why the target build, having no port of its own
-to test, selects the **stub port** instead, the do-nothing one that exists so
-that the library links anywhere.
-
-The `sanitize` preset builds and runs the same tests under
+The `sanitize` preset builds and runs the unit tests under
 UndefinedBehaviorSanitizer and AddressSanitizer, in `build/zule-sanitize/`. Any
 undefined behaviour or invalid memory access they detect fails the test:
 
@@ -55,6 +50,25 @@ cmake --preset sanitize
 cmake --build --preset sanitize
 ctest --preset sanitize
 ```
+
+### A port's tests
+
+Each port keeps its tests in its own `tests/`, and each of those is a project
+of its own, built and run the same way:
+
+```sh
+python tools/build_presets.py zule/ports/posix/tests
+python tools/build_presets.py zule/ports/cortex_m/tests/host
+```
+
+| Tests | What they are built from | What they stand on |
+| --- | --- | --- |
+| [`zule/ports/posix/tests/`](zule/ports/posix/tests) | that port's own sources, with the timebase enabled | the host itself: real threads, timers and mutexes |
+| [`zule/ports/cortex_m/tests/host/`](zule/ports/cortex_m/tests/host) | that port's `zule_port.c`, compiled for the host | **fake registers** in place of SysTick and the core's, so the port's logic runs with no Arm in sight |
+| [`zule/ports/cortex_m/tests/qemu/`](zule/ports/cortex_m/tests/qemu) | that port, built for the target | QEMU, where the real SysTick runs; see [target tests](#target-tests) |
+
+A port's project selects the port it tests, except the Cortex-M host tests,
+which link no port at all and select the stub so that the library configures.
 
 ### Schedule tool tests
 
@@ -264,9 +278,12 @@ code rather than suppress the finding; see
   includes them: the host's are in
   [`zule/tests/host/harness.cmake`](zule/tests/host/harness.cmake), which builds every
   configuration against the deterministic test port in `zule/tests/common/port/`.
-- **A port:** host tests in the port's `tests/`, or `tests/host/` for a port that
-  also has target tests, in `tests/qemu/`. [Testing a port](doc/port.md#testing-a-port)
-  lists what to cover.
+- **A port:** host tests in the port's `tests/`, or `tests/host/` for a port
+  that also has target tests, in `tests/qemu/`. Each of those directories is a
+  project of its own, with a `CMakeLists.txt` that adds Zule and selects a port
+  — the one under test, or the stub where nothing links a port — and a
+  `CMakePresets.json` that CI then builds.
+  [Testing a port](doc/port.md#testing-a-port) lists what to cover.
 - **Support for another emulated board:** a directory in
   `zule/tests/common/targets/`, like `qemu-mps2-an385/`, with its startup code,
   linker script, and CMake helper.
@@ -289,8 +306,8 @@ every step inside it:
 
 | Job | Runs |
 | --- | --- |
-| Tests and formatting | Handwritten and generated C formatting, the schedule tool tests, the unit and port tests, and the examples on POSIX. |
-| Tests under sanitizers | The unit and port tests with the `sanitize` preset. |
+| Tests and formatting | Handwritten and generated C formatting, the schedule tool tests, the unit tests, each port's tests, and the examples on POSIX. |
+| Tests under sanitizers | The unit tests with the `sanitize` preset. |
 | Static checks | Every static check preset. |
 | Target tests | The Cortex-M port's target tests, the core tests, and the examples, in QEMU. |
 

@@ -1,11 +1,12 @@
 cmake_minimum_required(VERSION 3.31)
 project(zule_tests LANGUAGES C)
 
-# Zule's unit tests and its ports' tests, on the host; see TESTING.md. A
-# standalone project, like the target test projects, so that the library's own
-# CMakeLists.txt defines the library and nothing else: every build in this
-# repository adds Zule as a subdirectory, whether it is an application, an
-# example, or a test.
+# Zule's unit tests, on the host; see TESTING.md. A standalone project, like
+# every other test build, so that the library's own CMakeLists.txt defines the
+# library and nothing else: every build in this repository adds Zule as a
+# subdirectory, whether it is an application, an example, or a test.
+#
+# The ports' tests are the ports' own projects, in each port's tests/.
 #
 # This directory is the host build alone. Each directory beside it is another
 # build; what they share is in common/: the list of unit tests, the
@@ -17,12 +18,11 @@ project(zule_tests LANGUAGES C)
 # different set from the other. This project supplies the host's half: a static
 # library per configuration and a program per test; see harness.cmake.
 
-# The POSIX port, because this build tests it: selecting it is what adds
-# ports/posix, whose tests below read their sources from the target it defines,
-# and it is what the library built here links. Not a cache entry, since this
-# project is the POSIX one; the unit tests are unaffected either way, each
-# building Zule against the deterministic test port in common/port.
-set(ZULE_PORT posix)
+# The stub port, which nothing here links: a test configuration builds Zule's
+# sources against the deterministic test port in common/port, and the library
+# needs some port named before it will configure. The target build selects the
+# same for the same reason.
+set(ZULE_PORT stub)
 
 # Before anything below adds a test, since a directory's add_test() is ignored
 # unless testing was enabled above it by then.
@@ -39,9 +39,3 @@ get_target_property(ZULE_SOURCES zule SOURCES)
 include("${CMAKE_CURRENT_SOURCE_DIR}/harness.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/../common/unit_tests.cmake")
 
-# The ports' tests. The POSIX port's run the real port, which this project
-# selects above; the Cortex-M port's host tests compile that port's sources
-# against fake registers, so they need neither the hardware nor
-# ZULE_PORT=cortex_m.
-add_subdirectory(../../ports/posix/tests posix_port_tests)
-add_subdirectory(../../ports/cortex_m/tests/host cortex_m_port_tests)

@@ -1,7 +1,13 @@
-# Test a private build of the port sources with the optional timebase enabled,
-# independently of the shared configuration. Added by a test project rather
-# than by the port, so what it needs it finds for itself: the port's sources
-# from its target, and the threads the host provides.
+cmake_minimum_required(VERSION 3.31)
+project(zule_posix_port_tests LANGUAGES C)
+
+# The POSIX port's own tests, on the host; see TESTING.md. A project of its
+# own, like every other test build: the port it tests is the port it selects,
+# and nothing else here depends on which port a build chose.
+set(ZULE_PORT posix)
+enable_testing()
+add_subdirectory(../../.. zule)
+
 find_package(Threads REQUIRED)
 get_target_property(zule_posix_port_sources zule_port_posix SOURCES)
 

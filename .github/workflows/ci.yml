@@ -92,6 +92,13 @@ jobs:
       - name: Run C unit tests
         run: $IN_IMAGE sh -c 'cd zule/tests/host && ctest --preset tests'
 
+      # Each port's tests are a project of its own, which this builds and runs
+      # the same way it builds the static checks; see TESTING.md.
+      - name: Build and run the ports' tests
+        run: >-
+          $IN_IMAGE python tools/build_presets.py
+          zule/ports/posix/tests zule/ports/cortex_m/tests/host
+
       # Building an example regenerates its schedule, which the next step checks.
       - name: Build examples for POSIX
         run: >-

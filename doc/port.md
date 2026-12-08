@@ -168,12 +168,14 @@ A port shipped with Zule lives in `zule/ports/<name>/` and is selected with
 reads. Its `CMakeLists.txt` defines the same target shape as a custom port. See
 [`zule/ports/posix/`](../zule/ports/posix) for an example.
 
-A port keeps its tests in `tests/`, which a test project adds, not the port
-itself: [`zule/tests/host/CMakeLists.txt`](../zule/tests/host/CMakeLists.txt) names the
-ones the host build runs. That is what lets the Cortex-M port's host tests run
-in a build that selected POSIX — they compile its sources against fake
-registers, so they need neither the hardware nor `ZULE_PORT=cortex_m` — and it
-is why nothing in the library's own directories adds a test.
+A port keeps its tests in `tests/`, and each of those directories is a project
+of its own: its `CMakeLists.txt` adds Zule, selects a port, and defines the
+tests, and its presets are what CI builds. Nothing in the library's own
+directories adds a test, so an application that adds Zule builds none.
+
+A project selects the port it tests, except where none is linked: the
+Cortex-M port's host tests compile its sources against fake registers, so they
+select the stub port, which exists only so the library configures.
 
 ### Testing a port
 
