@@ -4,7 +4,10 @@ project(zule VERSION 0.1.0 LANGUAGES C)
 # Zule ownership domain: core, ports, and schedule tooling. Applications add this
 # directory, select a port, and link zule::zule. See doc/application.md.
 
-option(ZULE_BUILD_TESTS "Build the core and port tests" ${PROJECT_IS_TOP_LEVEL})
+# The tests are a project of their own, in tests/, which turns this on and
+# calls enable_testing() as the top level must; see TESTING.md. An application
+# that adds Zule gets no test targets.
+option(ZULE_BUILD_TESTS "Build the core and port tests" OFF)
 set(ZULE_PORT "" CACHE STRING
     "Port directory under ports/, or 'external' for an application-defined zule::port")
 
@@ -14,10 +17,6 @@ set(ZULE_PORT "" CACHE STRING
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
-
-if(ZULE_BUILD_TESTS)
-    enable_testing()
-endif()
 
 # Settings shared by every component that includes zule_config_apply.h or the port's
 # zule_port_config.h: the core, port, generated schedule, and application.
@@ -117,8 +116,5 @@ target_link_libraries(zule
     PUBLIC zule_api
     PRIVATE zule_internal zule_port_api zule::port zule_warnings)
 
-if(ZULE_BUILD_TESTS)
-    add_subdirectory(tests)
-endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ZuleSchedule.cmake")

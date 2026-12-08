@@ -20,14 +20,17 @@ each project defines its own, in its `CMakePresets.json`, and builds to
 ### Unit and port tests
 
 ```sh
-cd zule
+cd zule/tests
 cmake --preset tests
 cmake --build --preset tests
 ctest --preset tests
 ```
 
-`ZULE_PORT` decides only which port's own tests the preset builds, and which
-port the Zule library links; the `tests` preset selects POSIX. The core and
+[`zule/tests/`](zule/tests) is a project of its own, like the target test
+projects: it adds Zule as a subdirectory the way an application would, turns
+the tests on, and supplies the host's half of them. `ZULE_PORT` decides only
+which port's own tests it builds, and which port the Zule library links; this
+project selects POSIX. The core and
 module tests do not use it — each test configuration builds Zule's sources
 against the test port instead — so what they check never depends on the host's
 threads or timers.
@@ -46,7 +49,7 @@ UndefinedBehaviorSanitizer and AddressSanitizer, in `build/zule-sanitize/`. Any
 undefined behaviour or invalid memory access they detect fails the test:
 
 ```sh
-cd zule
+cd zule/tests
 cmake --preset sanitize
 cmake --build --preset sanitize
 ctest --preset sanitize
