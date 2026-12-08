@@ -184,11 +184,11 @@ jobs:
           --volume "$PWD:/work" --workdir /work zule-dev:ci
           python tools/build_presets.py zule/ports/cortex_m/tests/qemu
 
-      - name: Run the core tests in QEMU
+      - name: Run the unit tests in QEMU
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp
           --volume "$PWD:/work" --workdir /work zule-dev:ci
-          python tools/build_presets.py zule/core/tests/qemu
+          python tools/build_presets.py zule/tests/qemu
 
       # Both examples run in QEMU and must still be running when their time is
       # up; tools/check_examples.py says what each must print, counts the

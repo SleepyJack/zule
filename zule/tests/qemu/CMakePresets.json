@@ -4,10 +4,10 @@
   "configurePresets": [
     {
       "name": "qemu-mps2-an385",
-      "displayName": "Core tests on QEMU's mps2-an385 (Cortex-M3)",
+      "displayName": "Zule's unit tests on QEMU's mps2-an385 (Cortex-M3)",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/../../../../build/core-${presetName}",
-      "toolchainFile": "${sourceDir}/../../../ports/cortex_m/arm-none-eabi.cmake",
+      "binaryDir": "${sourceDir}/../../../build/unit-${presetName}",
+      "toolchainFile": "${sourceDir}/../../ports/cortex_m/arm-none-eabi.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_C_FLAGS": "-mcpu=cortex-m3 -mthumb"

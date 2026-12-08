@@ -155,7 +155,7 @@ ctest --preset qemu-mps2-an385
 ```
 
 The **core tests** also run on the target, from
-[`zule/core/tests/qemu/`](zule/core/tests/qemu): the same tests, in the same
+[`zule/tests/qemu/`](zule/tests/qemu): the same tests, in the same
 configurations, against the same deterministic test port as on the host, listed
 once each in [`zule/core/tests/tests.cmake`](zule/core/tests/tests.cmake) and
 [`zule/modules/tests/tests.cmake`](zule/modules/tests/tests.cmake), which both
@@ -203,7 +203,7 @@ which is how CI runs the static checks and the target tests:
 
 ```sh
 python tools/build_presets.py zule/tests/static         # every static check
-python tools/build_presets.py zule/core/tests/qemu     # build and run on the target
+python tools/build_presets.py zule/tests/qemu          # build and run on the target
 python tools/build_presets.py --list zule/tests/static  # what it would build
 ```
 
@@ -272,8 +272,8 @@ code rather than suppress the finding; see
   like `qemu-mps2-an385/`, with its startup code, linker script, and CMake
   helper. `zule/tests/` holds what test builds share — that board support, the
   deterministic test port, and the list of unit tests — while each build is a
-  project of its own: `zule/tests/host/`, `zule/core/tests/qemu/`, and the
-  ports' own target projects.
+  project of its own: `zule/tests/host/`, `zule/tests/qemu/`, and the ports'
+  own target projects.
 - **The schedule tool:** a test module in `zule/tools/schedule/tests/`, with JSON
   cases in its `fixtures/`.
 - **A static check for a new core, port, or feature set:** a preset in

@@ -3,7 +3,7 @@
 # says which lists there are.
 #
 # Both builds include this one file — the host build from CMakeLists.txt here,
-# and the target build from core/tests/qemu — so that neither can run a
+# and the target build from tests/qemu — so that neither can run a
 # different set of tests from the other. The includer defines
 # zule_add_test_config() and zule_add_test(); see harness.cmake for what they
 # promise.
