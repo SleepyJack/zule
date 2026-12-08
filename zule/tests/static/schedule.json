@@ -2,10 +2,47 @@
   "$schema": "../../tools/schedule/zule_schedule/schedule.schema.json",
   "slot_us": 1000,
   "tasks": {
-    "check": { "budget_slots": 1 }
+    "check": {
+      "description": "Reaches the public API, so every enabled part of Zule is linked.",
+      "budget_slots": 1
+    },
+    "sensor_data_collector": {
+      "description": "The longest name a task can have: zule_task_ and 21 more characters is the 31 that C99 makes significant in an external name.",
+      "budget_slots": 2
+    },
+    "repeated": {
+      "description": "Placed in several windows of one schedule, and in another schedule.",
+      "budget_slots": 1
+    },
+    "unused": {
+      "description": "Declared and never placed, which still defines and links a task.",
+      "budget_slots": 1
+    },
+    "limits": {
+      "description": "Placed at the end of a cycle of the most slots a schedule can have.",
+      "budget_slots": 5
+    }
   },
-  "cycle": {
-    "slots": 2,
-    "windows": [{ "task": "check", "start_slot": 1 }]
+  "schedules": {
+    "main": {
+      "slots": 10,
+      "windows": [
+        { "task": "check", "start_slot": 0 },
+        { "task": "repeated", "start_slot": 2 },
+        { "task": "sensor_data_collector", "start_slot": 4 },
+        { "task": "repeated", "start_slot": 7 }
+      ]
+    },
+    "startup": {
+      "slots": 4,
+      "windows": [{ "task": "repeated", "start_slot": 3 }]
+    },
+    "extremes": {
+      "slots": 4294967295,
+      "windows": [
+        { "task": "check", "start_slot": 0 },
+        { "task": "limits", "start_slot": 4294967290 }
+      ]
+    }
   }
 }

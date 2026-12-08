@@ -1,8 +1,13 @@
-/* Program for the static checks; see CMakeLists.txt. Provides the task
- * the schedule names, the user hooks when enabled, and an entry point that
- * reaches the public API, so every enabled part of Zule is linked. */
+/* Program for the static checks; see CMakeLists.txt. Provides the tasks the
+ * schedule names, the user hooks when enabled, and an entry point that reaches
+ * the public API, so every enabled part of Zule is linked.
+ *
+ * Only zule_task_check() does anything: the others are there because the
+ * schedule names them, which is what makes the generated table refer to them.
+ * See schedule.json for what that table is meant to cover. */
 #include "zule.h"
 #include "zule_schedule_ids.h"
+#include "zule_task_ids.h"
 
 #if ZULE_CONFIG_MODULE_TICK_TIMING
 #include "zule_tick_timing.h"
@@ -55,7 +60,29 @@ void zule_task_check(void) {
     ++sink;
     zule_critical_exit();
     sink = (uint32_t)zule_schedule_request(ZULE_SCHEDULE_ID_MAIN);
+    /* Every generated schedule ID, so the enum's constants are all used. */
+    sink = (uint32_t)zule_schedule_request(ZULE_SCHEDULE_ID_STARTUP);
+    sink = (uint32_t)zule_schedule_request(ZULE_SCHEDULE_ID_EXTREMES);
     sink = (uint32_t)zule_terminate();
+    ++sink;
+}
+
+/* The rest of the schedule's tasks, which the generated table points at. */
+void zule_task_limits(void) {
+    ++sink;
+}
+
+void zule_task_repeated(void) {
+    ++sink;
+}
+
+void zule_task_sensor_data_collector(void) {
+    /* The longest name a task can have, through the one API that reports it. */
+    sink = (zule_task_name_get(ZULE_TASK_ID_SENSOR_DATA_COLLECTOR) != NULL) ? 1U : 0U;
+}
+
+void zule_task_unused(void) {
+    /* Never dispatched: no window names this task. */
     ++sink;
 }
 

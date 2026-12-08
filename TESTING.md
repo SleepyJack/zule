@@ -210,6 +210,19 @@ features:
 The stub port checks the Zule library alone; a real port's presets check it with
 the library.
 
+Every preset builds the same schedule,
+[`zule/tests/static/schedule.json`](zule/tests/static/schedule.json), which is
+not a schedule anyone would run: it is there to make the generator emit
+everything it can emit. Several schedules, so the schedule table is a
+designated-initializer array and the module storage is sized by more than one;
+a task placed in several windows of one schedule and in another schedule; a
+task placed nowhere, which is declared and linked all the same; the longest
+name a task can have, where `zule_task_` and the name together are the 31
+characters C99 makes significant in an external name; and a cycle of the most
+slots a schedule can hold, with a window ending on its last one. Generated code
+is not analysed anywhere else, so what this schedule does not produce is not
+checked.
+
 ```sh
 cd zule/tests/static
 cmake --preset stub-m3-all
