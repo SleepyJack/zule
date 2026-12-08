@@ -1,8 +1,8 @@
 # The host half of the unit tests: what a test configuration and a test are
-# when they build and run on the build machine. A target build defines the same
-# two functions its own way, since its tests are programs for the target run in
-# an emulator; see zule/tests/unit/qemu/. What the two share is the list of
-# tests, in unit_tests.cmake.
+# when they build and run on the build machine. The target build defines the
+# same two functions its own way, for programs run in an emulator; see
+# ../qemu/harness.cmake. What the two share is the list of tests, in
+# ../unit_tests.cmake, so neither can run a different set from the other.
 
 # zule_add_test_config(<config> [<definition>...])
 #

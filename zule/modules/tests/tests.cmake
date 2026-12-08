@@ -2,7 +2,8 @@
 # of them: on the host, from CMakeLists.txt here, and on targets, which build
 # every area's tests in one project; see zule/tests/unit/unit_tests.cmake. The
 # includer defines zule_add_test_config(<config> [<definition>...]) and
-# zule_add_test(<name> <source> <config>); see zule/tests/unit/host/harness.cmake.
+# zule_add_test(<name> <source> <config>); each build has them in its own
+# harness.cmake, under zule/tests/unit/.
 #
 # A module's tests enable that module, so each configuration here names one.
 set(ZULE_TEST_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}")

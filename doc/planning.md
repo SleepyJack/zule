@@ -21,15 +21,6 @@ tools and configurations.
   run, with cached layers, and passes it to its jobs as an artifact.
 - Consider pinning the base image by digest as well as tag.
 
-### Test projects
-
-- The unit tests' host and target builds each define `zule_add_test_config()`
-  and `zule_add_test()` their own way: the host's in
-  `zule/tests/unit/host/harness.cmake`, the target's inline in
-  `zule/tests/unit/qemu/CMakeLists.txt`. Now that the two sit together under
-  `zule/tests/unit/`, give the target build a `harness.cmake` of its own, so the
-  two halves of one set of tests are described the same way.
-
 ### Static checks
 
 - Consider presets for combinations of features between the defaults and
