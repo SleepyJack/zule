@@ -1,7 +1,18 @@
-# Host tests of the Cortex-M port's C, built even when the build selects
-# another port. They compile zule_port.c against fake registers and
-# instructions, in place of the assembly file, so they check the port's logic,
-# not the hardware.
+cmake_minimum_required(VERSION 3.31)
+project(zule_cortex_m_port_host_tests LANGUAGES C)
+
+# Host tests of the Cortex-M port's C; see TESTING.md. A project of its own,
+# like every other test build.
+#
+# It selects the stub port, which it never links: these tests compile the
+# Cortex-M port's own sources with the host compiler, against fake registers,
+# and the library needs some port named before it will configure. Selecting
+# cortex_m instead would try to build that port for the host, which is the one
+# thing these tests exist to avoid.
+set(ZULE_PORT stub)
+enable_testing()
+add_subdirectory(../../../.. zule)
+
 set(zule_cortex_m_port_dir "${CMAKE_CURRENT_SOURCE_DIR}/../..")
 
 # zule_add_cortex_m_port_test(<name> <definition>...)

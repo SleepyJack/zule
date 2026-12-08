@@ -9,7 +9,7 @@ set(ZULE_USER_PORT_CONFIG_DIR "${CMAKE_CURRENT_SOURCE_DIR}/port_config")
 set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
 string(APPEND CMAKE_C_FLAGS " -ffreestanding")
 add_subdirectory(../../../.. zule)
-include(../../../../tests/common/targets/qemu-mps2-an385/target.cmake)
+include(../../../../tests/targets/qemu-mps2-an385/target.cmake)
 
 enable_testing()
 add_executable(zule_cortex_m_qemu_tests zule_port_cortex_m_qemu_test.c)
