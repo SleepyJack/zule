@@ -147,9 +147,9 @@ The **core tests** also run on the target, from
 [`zule/core/tests/qemu/`](zule/core/tests/qemu): the same tests, in the same
 configurations, against the same deterministic test port as on the host, listed
 once each in [`zule/core/tests/tests.cmake`](zule/core/tests/tests.cmake) and
-[`zule/modules/tests/tests.cmake`](zule/modules/tests/tests.cmake), which
-[`zule/tests/unit_tests.cmake`](zule/tests/unit_tests.cmake) gathers for a
-target build. They show
+[`zule/modules/tests/tests.cmake`](zule/modules/tests/tests.cmake), which both
+builds reach through [`zule/tests/unit_tests.cmake`](zule/tests/unit_tests.cmake).
+They show
 that the core behaves the same with the target's compiler, type sizes, and
 arithmetic. Each test is its own program, run in QEMU, and a failed `assert()`
 prints its condition and fails the test.
@@ -247,9 +247,12 @@ code rather than suppress the finding; see
 - **Core behaviour:** a test in `zule/core/tests/`, added with `zule_add_test()`
   in that directory's `tests.cmake`, in a test configuration with the settings
   it needs. It then runs on the host and on the target.
-- **A module's behaviour:** the same, in `zule/modules/tests/`. Both areas use
-  the harness in [`zule/tests/harness.cmake`](zule/tests/harness.cmake), which
-  defines `zule_add_test_config()` and `zule_add_test()` and builds every
+- **A module's behaviour:** the same, in `zule/modules/tests/`. Both lists are
+  named by [`zule/tests/unit_tests.cmake`](zule/tests/unit_tests.cmake), which
+  the host build and the target build each include, so a test added to either
+  list runs in both. The functions they call are supplied by whichever build
+  includes them: the host's are in
+  [`zule/tests/harness.cmake`](zule/tests/harness.cmake), which builds every
   configuration against the deterministic test port in `zule/tests/port/`.
 - **A port:** host tests in the port's `tests/`, or `tests/host/` for a port that
   also has target tests, in `tests/qemu/`. [Testing a port](doc/port.md#testing-a-port)

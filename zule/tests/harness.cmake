@@ -1,11 +1,8 @@
-# The host test harness, shared by the areas that have tests in this build: the
-# core and the modules. A target build defines the same two functions its own
-# way, since its tests are programs for the target run in an emulator; see
-# zule/core/tests/qemu/.
-#
-# Including this file twice is harmless, and expected: the functions are global
-# once defined, so the second area finds them already there.
-include_guard(GLOBAL)
+# The host half of the unit tests: what a test configuration and a test are
+# when they build and run on the build machine. A target build defines the same
+# two functions its own way, since its tests are programs for the target run in
+# an emulator; see zule/core/tests/qemu/. What the two share is the list of
+# tests, in unit_tests.cmake.
 
 # zule_add_test_config(<config> [<definition>...])
 #
@@ -16,9 +13,8 @@ include_guard(GLOBAL)
 function(zule_add_test_config name)
     # The deterministic test port, which every configuration builds against,
     # independently of the selected runtime port's types and threading. It sits
-    # beside this file, which is where the function is defined: a variable set
-    # here would not reach the second area to include this file, since the
-    # include guard skips it once the functions exist.
+    # beside this file, which is where the function is defined, whoever calls
+    # it.
     set(port_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/port")
     add_library(${name} STATIC ${ZULE_SOURCES} "${port_dir}/zule_port.c")
     target_include_directories(${name} PUBLIC "${port_dir}")

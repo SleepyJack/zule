@@ -116,7 +116,8 @@ target_link_libraries(zule
     PUBLIC zule_api
     PRIVATE zule_internal zule_port_api zule::port zule_warnings)
 
-add_subdirectory(core)
-add_subdirectory(modules)
+if(ZULE_BUILD_TESTS)
+    add_subdirectory(tests)
+endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ZuleSchedule.cmake")
