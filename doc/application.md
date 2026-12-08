@@ -323,7 +323,6 @@ Set these variables before `add_subdirectory()`:
 | `ZULE_PORT` | Required. A directory under `zule/ports/`, or `external` for a [custom port](port.md#creating-a-port). |
 | `ZULE_USER_CONFIG_DIR` | Optional absolute path of the directory holding [`zule_user_config.h`](configuration.md#build-settings), [`zule_user_port_config.h`](configuration.md#port-settings), or both. |
 | `ZULE_USER_PORT_CONFIG_DIR` | Optional absolute path of a separate directory holding [`zule_user_port_config.h`](configuration.md#port-settings), when the port settings are kept apart from the build settings. Only one of the two directories may hold it. |
-| `ZULE_BUILD_TESTS` | Build the tests Zule's ports keep in this build. Defaults to `OFF`, and Zule's other tests are a [project of their own](../TESTING.md#unit-and-port-tests), so an application that adds Zule builds no tests either way. |
 
 Zule provides:
 

@@ -13,13 +13,10 @@ project(zule_tests LANGUAGES C)
 # different set from the other. This project supplies the host's half: a static
 # library per configuration and a program per test; see harness.cmake.
 
-# The port tests are the selected port's own, which the preset makes POSIX, and
-# those a port keeps for the host whatever is selected; see ports/CMakeLists.txt.
 set(ZULE_PORT posix CACHE STRING "Zule port")
-set(ZULE_BUILD_TESTS ON CACHE BOOL "Build the ports' tests" FORCE)
 
-# Before the ports are added, since a directory's add_test() is ignored unless
-# testing was enabled above it by then: the ports add their own tests.
+# Before anything below adds a test, since a directory's add_test() is ignored
+# unless testing was enabled above it by then.
 enable_testing()
 
 add_subdirectory(.. zule)
@@ -32,3 +29,10 @@ get_target_property(ZULE_SOURCES zule SOURCES)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/harness.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/unit_tests.cmake")
+
+# The ports' tests. The POSIX port's run the real port, which this project
+# selects above; the Cortex-M port's host tests compile that port's sources
+# against fake registers, so they need neither the hardware nor
+# ZULE_PORT=cortex_m.
+add_subdirectory(../ports/posix/tests posix_port_tests)
+add_subdirectory(../ports/cortex_m/tests/host cortex_m_port_tests)

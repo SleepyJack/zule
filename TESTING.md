@@ -27,8 +27,10 @@ ctest --preset tests
 ```
 
 [`zule/tests/`](zule/tests) is a project of its own, like the target test
-projects: it adds Zule as a subdirectory the way an application would, turns
-the tests on, and supplies the host's half of them. `ZULE_PORT` decides only
+projects: it adds Zule as a subdirectory the way an application would, then
+adds the tests it wants — the unit tests, whose host half it supplies, and the
+ports' tests, which the ports keep but do not add. Nothing in Zule's own
+directories adds a test, so an application that adds Zule builds none. `ZULE_PORT` decides only
 which port's own tests it builds, and which port the Zule library links; this
 project selects POSIX. The core and
 module tests do not use it — each test configuration builds Zule's sources
