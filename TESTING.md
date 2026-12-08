@@ -263,7 +263,7 @@ code rather than suppress the finding; see
   the host build and the target build each include, so a test added to either
   list runs in both. The functions they call are supplied by whichever build
   includes them: the host's are in
-  [`zule/tests/harness.cmake`](zule/tests/harness.cmake), which builds every
+  [`zule/tests/host/harness.cmake`](zule/tests/host/harness.cmake), which builds every
   configuration against the deterministic test port in `zule/tests/port/`.
 - **A port:** host tests in the port's `tests/`, or `tests/host/` for a port that
   also has target tests, in `tests/qemu/`. [Testing a port](doc/port.md#testing-a-port)

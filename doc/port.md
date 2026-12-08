@@ -169,7 +169,7 @@ reads. Its `CMakeLists.txt` defines the same target shape as a custom port. See
 [`zule/ports/posix/`](../zule/ports/posix) for an example.
 
 A port keeps its tests in `tests/`, which a test project adds, not the port
-itself: [`zule/tests/CMakeLists.txt`](../zule/tests/CMakeLists.txt) names the
+itself: [`zule/tests/host/CMakeLists.txt`](../zule/tests/host/CMakeLists.txt) names the
 ones the host build runs. That is what lets the Cortex-M port's host tests run
 in a build that selected POSIX — they compile its sources against fake
 registers, so they need neither the hardware nor `ZULE_PORT=cortex_m` — and it
