@@ -48,8 +48,6 @@ tools and configurations.
   - Document the generated code's structure, which parts vary with the input,
     and the application's responsibility for checking the result.
 
-### Continuous integration
-
 ### Examples
 
 - Consider an example for measuring and checking timing on a target, such as
@@ -101,15 +99,32 @@ fault, which an application reads back and a host decodes. What is left:
 
 ## Task profiling and benchmarking
 
-- Add host tooling that reads the [task statistics](modules.md#task-statistics)
-  with the schedule JSON and reports each task's measured maximum, budget, and
-  margin, suggesting `budget_slots`.
+An application reads the [task statistics](modules.md#task-statistics) and
+compares them with its own schedule, which is arithmetic its developer can do
+by eye: a task's longest execution, plus the dispatch latency that comes out of
+the same window, against the budget the schedule gives it. Host tooling for
+that would make a reader build a pipeline to export the numbers in order to
+save a subtraction, so there is none, and the items below are what is left.
+
+- **Measured timing as a check**, rather than as something to read. Once a
+  board runs in CI with a way to get numbers off it, a run can assert what it
+  used: no task above a share of its budget, no cycle above a share of its
+  length. That is a regression test, which is worth a tool; reporting is not.
+  It needs [capturing from a transport](#trace-module) and a reason to run a
+  board in CI, so it is not close.
+- **Footprint**, which is the measurement that travels: `.text` and `.bss` per
+  configuration and target, from the cross builds CI already does. A table
+  someone choosing a scheduler can use, and a guard against a change that
+  quietly doubles the code. A CI step and a script, not a project.
 - Simple modules, such as GPIO toggles per event, support measurement with a
   logic analyser.
-- Benchmark scheduler overhead, dispatch latency, and tick jitter on supported
-  targets, accounting for instrumentation overhead and interrupt interference.
-- Define reproducible workloads and record target, clock, compiler, and build
-  settings. Distinguish measured results from proven worst-case timing bounds.
+- **Benchmarking the scheduler** — tick cost, dispatch latency, jitter — is
+  held behind [hardware verification](#additional-ports). Cycle counts and the
+  shape of the cost (what the tick's work is proportional to) travel between
+  targets; microseconds do not, and QEMU under `-icount` reports an instruction
+  per nanosecond, which is not a Cortex-M. Numbers worth publishing come from
+  the board, with the target, clock, compiler and settings recorded beside
+  them, and measurements distinguished from proven worst-case bounds.
 
 ## Documentation
 
