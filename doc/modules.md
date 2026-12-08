@@ -297,7 +297,8 @@ A module consists of:
   added to `ZULE_MODULES_TASK_DATA` or `ZULE_MODULES_SCHEDULE_DATA`; see
   [per-task and per-schedule storage](#per-task-and-per-schedule-storage);
 - compile-time checks for any further features it requires;
-- tests, using the core test port's scripted timebase.
+- tests in `zule/modules/tests/`, listed in its `tests.cmake`, using the test
+  port's scripted timebase.
 
 Module handlers follow the hook rules: bounded and nonblocking, no calls to
 Zule or port functions, and safe in the context of each hook they consume. Its
