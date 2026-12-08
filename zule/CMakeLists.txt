@@ -91,14 +91,8 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(zule_warnings INTERFACE -Wall -Wextra -Wpedantic)
 endif()
 
-if(TARGET zule::port OR ZULE_PORT STREQUAL "external")
-    # The application defines zule::port, before or after adding Zule.
-elseif(NOT ZULE_PORT STREQUAL "" AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ports/${ZULE_PORT}/CMakeLists.txt")
-    add_subdirectory("ports/${ZULE_PORT}")
-else()
-    message(FATAL_ERROR "Set ZULE_PORT to a directory under ${CMAKE_CURRENT_SOURCE_DIR}/ports, "
-                        "or to 'external' and define a zule::port target")
-endif()
+# The port, and the port tests that run whichever port is selected.
+add_subdirectory(ports)
 
 # Zule's sources, read from the single list in zule_sources.txt, as absolute
 # paths. Reconfigure when the list changes.
@@ -122,10 +116,5 @@ target_link_libraries(zule
     PRIVATE zule_schedule_internal zule_port_api zule::port zule_warnings)
 
 add_subdirectory(core)
-
-if(ZULE_BUILD_TESTS)
-    # The Cortex-M port's logic, tested on the host against fake registers.
-    add_subdirectory(ports/cortex_m/tests/host cortex_m_port_tests)
-endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ZuleSchedule.cmake")
