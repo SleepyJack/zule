@@ -42,9 +42,6 @@ tools and configurations.
   - Provide a one-step check that runs Zule's static analysis, with the same
     options as the static checks, on an application's generated
     schedule and build settings.
-  - Analyse a reference schedule that exercises every generator branch in the
-    static checks: many tasks, a task in several windows, an unused
-    task, the longest names, and values near their limits.
   - Document the generated code's structure, which parts vary with the input,
     and the application's responsibility for checking the result.
 
