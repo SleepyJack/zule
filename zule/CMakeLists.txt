@@ -4,7 +4,9 @@ project(zule VERSION 0.1.0 LANGUAGES C)
 # Zule ownership domain: core, ports, and schedule tooling. Applications add this
 # directory, select a port, and link zule::zule. See doc/application.md.
 
-option(ZULE_BUILD_TESTS "Build the core and port tests" ${PROJECT_IS_TOP_LEVEL})
+# Zule's tests are projects of their own, which add this directory and then
+# the tests they want; see TESTING.md. Nothing here adds a test, so an
+# application that adds Zule builds none.
 set(ZULE_PORT "" CACHE STRING
     "Port directory under ports/, or 'external' for an application-defined zule::port")
 
@@ -14,10 +16,6 @@ set(ZULE_PORT "" CACHE STRING
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
-
-if(ZULE_BUILD_TESTS)
-    enable_testing()
-endif()
 
 # Settings shared by every component that includes zule_config_apply.h or the port's
 # zule_port_config.h: the core, port, generated schedule, and application.
@@ -77,13 +75,14 @@ add_library(zule::port_api ALIAS zule_port_api)
 target_include_directories(zule_port_api INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/ports")
 target_link_libraries(zule_port_api INTERFACE zule_api)
 
-# Internal headers, for the Zule library, its tests, and generated schedules only:
-# the schedule types, and the modules' per-task storage that generated schedules
-# define.
-add_library(zule_schedule_internal INTERFACE)
-target_include_directories(zule_schedule_internal INTERFACE
+# Zule's internal headers, for the Zule library, its tests, and generated
+# schedules only. A generated schedule is an application's file, but it
+# implements an internal interface: the schedule types, and the modules'
+# per-task and per-schedule storage that it defines.
+add_library(zule_internal INTERFACE)
+target_include_directories(zule_internal INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/core/inc" "${CMAKE_CURRENT_SOURCE_DIR}/modules/inc")
-target_link_libraries(zule_schedule_internal INTERFACE zule_api)
+target_link_libraries(zule_internal INTERFACE zule_api)
 
 # Warning flags for Zule-owned targets; linked privately and not imposed on applications.
 add_library(zule_warnings INTERFACE)
@@ -91,14 +90,9 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(zule_warnings INTERFACE -Wall -Wextra -Wpedantic)
 endif()
 
-if(TARGET zule::port OR ZULE_PORT STREQUAL "external")
-    # The application defines zule::port, before or after adding Zule.
-elseif(NOT ZULE_PORT STREQUAL "" AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ports/${ZULE_PORT}/CMakeLists.txt")
-    add_subdirectory("ports/${ZULE_PORT}")
-else()
-    message(FATAL_ERROR "Set ZULE_PORT to a directory under ${CMAKE_CURRENT_SOURCE_DIR}/ports, "
-                        "or to 'external' and define a zule::port target")
-endif()
+# The selected port, and the port tests that are built even when it is
+# another port's sources they test.
+add_subdirectory(ports)
 
 # Zule's sources, read from the single list in zule_sources.txt, as absolute
 # paths. Reconfigure when the list changes.
@@ -119,13 +113,7 @@ add_library(zule STATIC ${ZULE_SOURCES})
 add_library(zule::zule ALIAS zule)
 target_link_libraries(zule
     PUBLIC zule_api
-    PRIVATE zule_schedule_internal zule_port_api zule::port zule_warnings)
+    PRIVATE zule_internal zule_port_api zule::port zule_warnings)
 
-add_subdirectory(core)
-
-if(ZULE_BUILD_TESTS)
-    # The Cortex-M port's logic, tested on the host against fake registers.
-    add_subdirectory(ports/cortex_m/tests/host cortex_m_port_tests)
-endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ZuleSchedule.cmake")

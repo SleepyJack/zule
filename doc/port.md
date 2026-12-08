@@ -164,9 +164,16 @@ so applications do not see the port's headers.
 ### Adding a port to Zule
 
 A port shipped with Zule lives in `zule/ports/<name>/` and is selected with
-`ZULE_PORT=<name>`. Its `CMakeLists.txt` defines the same target shape as a
-custom port, plus tests in `tests/` built when `ZULE_BUILD_TESTS` is on. See
+`ZULE_PORT=<name>`, which [`zule/ports/CMakeLists.txt`](../zule/ports/CMakeLists.txt)
+reads. Its `CMakeLists.txt` defines the same target shape as a custom port. See
 [`zule/ports/posix/`](../zule/ports/posix) for an example.
+
+A port keeps its tests in `tests/`, which a test project adds, not the port
+itself: [`zule/tests/host/CMakeLists.txt`](../zule/tests/host/CMakeLists.txt) names the
+ones the host build runs. That is what lets the Cortex-M port's host tests run
+in a build that selected POSIX — they compile its sources against fake
+registers, so they need neither the hardware nor `ZULE_PORT=cortex_m` — and it
+is why nothing in the library's own directories adds a test.
 
 ### Testing a port
 
