@@ -30,9 +30,12 @@ ctest --preset tests
 test projects: it adds Zule as a subdirectory the way an application would,
 then adds the tests it wants — the unit tests, whose host half it supplies, and the
 ports' tests, which the ports keep but do not add. Nothing in Zule's own
-directories adds a test, so an application that adds Zule builds none. `ZULE_PORT` decides only
-which port's own tests it builds, and which port the Zule library links; this
-project selects POSIX. The core and
+directories adds a test, so an application that adds Zule builds none. It is the POSIX build:
+selecting that port is what adds the port's own tests and what the library
+built there links. The unit tests are untouched by the choice — each test
+configuration builds Zule's sources against the deterministic test port
+instead — which is why the target build selects the stub port, having no port
+of its own to test. The core and
 module tests do not use it — each test configuration builds Zule's sources
 against the test port instead — so what they check never depends on the host's
 threads or timers.

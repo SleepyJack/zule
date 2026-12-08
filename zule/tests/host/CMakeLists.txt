@@ -17,7 +17,12 @@ project(zule_tests LANGUAGES C)
 # different set from the other. This project supplies the host's half: a static
 # library per configuration and a program per test; see harness.cmake.
 
-set(ZULE_PORT posix CACHE STRING "Zule port")
+# The POSIX port, because this build tests it: selecting it is what adds
+# ports/posix, whose tests below read their sources from the target it defines,
+# and it is what the library built here links. Not a cache entry, since this
+# project is the POSIX one; the unit tests are unaffected either way, each
+# building Zule against the deterministic test port in common/port.
+set(ZULE_PORT posix)
 
 # Before anything below adds a test, since a directory's add_test() is ignored
 # unless testing was enabled above it by then.
