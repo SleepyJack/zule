@@ -7,9 +7,13 @@ project(zule_tests LANGUAGES C)
 # repository adds Zule as a subdirectory, whether it is an application, an
 # example, or a test.
 #
+# This directory is the host build alone. What the host and the targets share
+# sits beside it, in tests/: the list of unit tests, the deterministic test
+# port, and the board support a target build needs.
+#
 # Each area keeps its own tests and the list of them, in core/tests and
-# modules/tests; unit_tests.cmake is what says the set exists, and the target
-# build in core/tests/qemu includes the same file, so neither can run a
+# modules/tests; ../unit_tests.cmake is what says the set exists, and the
+# target build in core/tests/qemu includes the same file, so neither can run a
 # different set from the other. This project supplies the host's half: a static
 # library per configuration and a program per test; see harness.cmake.
 
@@ -19,7 +23,7 @@ set(ZULE_PORT posix CACHE STRING "Zule port")
 # unless testing was enabled above it by then.
 enable_testing()
 
-add_subdirectory(.. zule)
+add_subdirectory(../.. zule)
 
 # Zule's sources, for the library each test configuration builds with its own
 # settings. They come from the target rather than from a variable: that
@@ -28,11 +32,11 @@ add_subdirectory(.. zule)
 get_target_property(ZULE_SOURCES zule SOURCES)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/harness.cmake")
-include("${CMAKE_CURRENT_SOURCE_DIR}/unit_tests.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../unit_tests.cmake")
 
 # The ports' tests. The POSIX port's run the real port, which this project
 # selects above; the Cortex-M port's host tests compile that port's sources
 # against fake registers, so they need neither the hardware nor
 # ZULE_PORT=cortex_m.
-add_subdirectory(../ports/posix/tests posix_port_tests)
-add_subdirectory(../ports/cortex_m/tests/host cortex_m_port_tests)
+add_subdirectory(../../ports/posix/tests posix_port_tests)
+add_subdirectory(../../ports/cortex_m/tests/host cortex_m_port_tests)

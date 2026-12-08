@@ -20,15 +20,15 @@ each project defines its own, in its `CMakePresets.json`, and builds to
 ### Unit and port tests
 
 ```sh
-cd zule/tests
+cd zule/tests/host
 cmake --preset tests
 cmake --build --preset tests
 ctest --preset tests
 ```
 
-[`zule/tests/`](zule/tests) is a project of its own, like the target test
-projects: it adds Zule as a subdirectory the way an application would, then
-adds the tests it wants — the unit tests, whose host half it supplies, and the
+[`zule/tests/host/`](zule/tests/host) is a project of its own, like the target
+test projects: it adds Zule as a subdirectory the way an application would,
+then adds the tests it wants — the unit tests, whose host half it supplies, and the
 ports' tests, which the ports keep but do not add. Nothing in Zule's own
 directories adds a test, so an application that adds Zule builds none. `ZULE_PORT` decides only
 which port's own tests it builds, and which port the Zule library links; this
@@ -51,7 +51,7 @@ UndefinedBehaviorSanitizer and AddressSanitizer, in `build/zule-sanitize/`. Any
 undefined behaviour or invalid memory access they detect fails the test:
 
 ```sh
-cd zule/tests
+cd zule/tests/host
 cmake --preset sanitize
 cmake --build --preset sanitize
 ctest --preset sanitize
@@ -269,7 +269,11 @@ code rather than suppress the finding; see
   also has target tests, in `tests/qemu/`. [Testing a port](doc/port.md#testing-a-port)
   lists what to cover.
 - **Support for another emulated board:** a directory in `zule/tests/targets/`,
-  like `qemu-mps2-an385/`, with its startup code, linker script, and CMake helper.
+  like `qemu-mps2-an385/`, with its startup code, linker script, and CMake
+  helper. `zule/tests/` holds what test builds share — that board support, the
+  deterministic test port, and the list of unit tests — while each build is a
+  project of its own: `zule/tests/host/`, `zule/core/tests/qemu/`, and the
+  ports' own target projects.
 - **The schedule tool:** a test module in `zule/tools/schedule/tests/`, with JSON
   cases in its `fixtures/`.
 - **A static check for a new core, port, or feature set:** a preset in

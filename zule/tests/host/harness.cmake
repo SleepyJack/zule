@@ -13,9 +13,10 @@
 function(zule_add_test_config name)
     # The deterministic test port, which every configuration builds against,
     # independently of the selected runtime port's types and threading. It sits
-    # beside this file, which is where the function is defined, whoever calls
-    # it.
-    set(port_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/port")
+    # in tests/, beside the list of tests that both builds share. The path is
+    # taken from this file's own directory, which is where the function is
+    # defined, whoever calls it.
+    set(port_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../port")
     add_library(${name} STATIC ${ZULE_SOURCES} "${port_dir}/zule_port.c")
     target_include_directories(${name} PUBLIC "${port_dir}")
     target_compile_definitions(${name} PUBLIC ${ARGN})
