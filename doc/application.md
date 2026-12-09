@@ -265,55 +265,33 @@ application's own.
 
 ## Counting slots
 
-A cyclic application times its own work by counting: a super-loop called every
-10 ms counts its executions and multiplies. Zule's tasks cannot count their own
-executions that way, because a task can be placed in several windows of a cycle
-and at uneven intervals, so its executions are not evenly spaced. The slot is,
-and `zule_slot_count_get(&slots)` returns the slots elapsed since
-initialization:
+`zule_slot_count_get(&slots)` returns the slots elapsed since initialization: a
+counter the tick advances once per slot. With `ZULE_SLOT_US`, from the generated
+`zule_schedule_timing.h`, it gives a task elapsed time without a clock, and
+without assuming its own invocations are evenly spaced, which they are not when
+a task holds several windows of a cycle:
 
 ```c
 #include "zule_schedule_timing.h"
 
 #define TIMEOUT_SLOTS (2000U / ZULE_SLOT_US)  /* 2 ms. */
 
-static uint32_t started;
-static bool waiting;
-
-void zule_task_control(void) {
-    uint32_t now;
-    if (zule_slot_count_get(&now) != ZULE_RESULT_OK) {
-        return;
-    }
-    if (!waiting) {
-        started = now;
-        waiting = true;
-    } else if ((now - started) >= TIMEOUT_SLOTS) {  /* Right across a wrap. */
-        waiting = false;
-        give_up();
-    }
+uint32_t now;
+(void)zule_slot_count_get(&now);
+if ((now - started) >= TIMEOUT_SLOTS) {  /* Right across a wrap. */
+    give_up();
 }
 ```
 
-`ZULE_SLOT_US` comes from the generated `zule_schedule_timing.h`, so the slot
-length is the schedule's rather than a constant to keep in step with it by hand.
-Every schedule in a schedule file shares it, and the count follows slots alone,
-so it converts to time across cycles and
-[schedule switches](configuration.md#multiple-schedules) alike: it is the same
-number of slots whether the active cycle is four slots long or ten.
+Enabled by `ZULE_CONFIG_SLOT_COUNT`; it needs no timebase. The count wraps
+modulo 2^32, so measure by unsigned subtraction. It is for tasks: a call outside
+a run returns `ZULE_RESULT_NOT_INITIALIZED` and leaves `slots` alone, and a null
+pointer returns `ZULE_RESULT_INVALID_CONFIG`.
 
-Enabled by `ZULE_CONFIG_SLOT_COUNT`; it needs no timebase, which is the point of
-counting slots rather than reading a clock. The count wraps modulo 2^32, so
-measure by unsigned subtraction. It is for tasks: a call outside a run returns
-`ZULE_RESULT_NOT_INITIALIZED` and leaves `slots` alone, and a null pointer
-returns `ZULE_RESULT_INVALID_CONFIG`.
-
-It counts the scheduler's slots, not elapsed real time. It advances with the
-slot, so it stops while a fault is latched, and it says nothing about whether
-the ticks arrived on time: that is the
-[tick timing check](core.md#tick-timing-check) and the
-[tick timing module](modules.md#tick-timing). For timing finer than a slot, read
-the timebase.
+It counts slots, not elapsed real time: it stops while a fault is latched, and
+says nothing about whether the ticks arrived on time, which the
+[tick timing check](core.md#tick-timing-check) measures. For timing finer than a
+slot, read the timebase.
 
 ## Reading the timebase
 
