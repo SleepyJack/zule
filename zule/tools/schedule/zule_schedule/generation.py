@@ -42,6 +42,7 @@ def generate_schedule(schedule: Any, output_dir: str | Path) -> Path:
     schedule_header = _id_header(
         "schedule", "ZULE_SCHEDULE_IDS_H", "ZULE_SCHEDULE_ID", "zule_schedule_id_t",
         [name for name, _, _ in cycles])
+    timing_header = _timing_header(int(schedule["slot_us"]))
 
     lines = [
         "/* Generated Zule schedule. Do not edit. */",
@@ -152,6 +153,7 @@ def generate_schedule(schedule: Any, output_dir: str | Path) -> Path:
             (directory / "zule_task_ids.h", task_header),
             (directory / "zule_tasks.h", tasks_header),
             (directory / "zule_schedule_ids.h", schedule_header),
+            (directory / "zule_schedule_timing.h", timing_header),
             (output, source),
         )
         for path, contents in outputs:
@@ -188,6 +190,22 @@ def _tasks_header(names: list[str]) -> str:
         "",
     ])
     return "\n".join(lines)
+
+
+def _timing_header(slot_us: int) -> str:
+    """Return a header defining the schedule's slot length as a constant."""
+    return "\n".join([
+        "/* Generated Zule schedule timing. Do not edit. */",
+        "#ifndef ZULE_SCHEDULE_TIMING_H",
+        "#define ZULE_SCHEDULE_TIMING_H",
+        "",
+        "/* The slot length in microseconds, which every schedule in this file shares.",
+        " * It converts a slot count, such as zule_slot_count_get() returns, to time. */",
+        f"#define ZULE_SLOT_US {slot_us}U",
+        "",
+        "#endif",
+        "",
+    ])
 
 
 def _id_header(kind: str, guard: str, prefix: str, type_name: str, names: list[str]) -> str:

@@ -36,6 +36,13 @@ zule_result_t zule_scheduler_schedule_request(uint32_t schedule_id);
  * NOT_INITIALIZED before successful initialization, and otherwise OK. */
 zule_result_t zule_scheduler_terminate(void);
 
+#if ZULE_CONFIG_SLOT_COUNT
+/* Read the slot count into *slots, from application context. The caller has
+ * checked that slots is not NULL. Returns NOT_INITIALIZED before successful
+ * initialization, leaving *slots unchanged, and otherwise OK. */
+zule_result_t zule_scheduler_slot_count_get(uint32_t *slots);
+#endif
+
 /* Wait for the next tick from the main loop when no task is pending. The check and the port's
  * idle wait share one critical section, so a tick that marks a task pending cannot be lost
  * between them. Returns a latched fault without waiting, PORT_ERROR if the port wait fails,

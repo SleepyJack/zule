@@ -138,7 +138,7 @@ int main(void) {
             self.assertIn("#if ZULE_MODULES_SCHEDULE_DATA", output.read_text())
             self.assertIn("zule_modules_schedule_data[1U];", output.read_text())
             original = output.read_bytes()
-            headers = [Path(directory) / name for name in ("zule_task_ids.h", "zule_tasks.h")]
+            headers = [Path(directory) / name for name in ("zule_task_ids.h", "zule_tasks.h", "zule_schedule_timing.h")]
             original_headers = [header.read_bytes() for header in headers]
             self.assertEqual(generate_schedule(schedule, directory).read_bytes(), original)
             self.assertEqual([header.read_bytes() for header in headers], original_headers)
@@ -170,6 +170,15 @@ int main(void) {
         self.assertEqual(
             declarations,
             [f"void zule_task_{name}(void);" for name in sorted(schedule["tasks"])])
+
+    def test_timing_header_defines_the_slot_length(self):
+        """The slot length is emitted as a constant, guarded, in microseconds."""
+        schedule = load_schedule(FIXTURES / "valid/modes.json")
+        with tempfile.TemporaryDirectory() as directory:
+            generate_schedule(schedule, directory)
+            header = (Path(directory) / "zule_schedule_timing.h").read_text()
+        self.assertIn("#ifndef ZULE_SCHEDULE_TIMING_H", header)
+        self.assertIn(f"#define ZULE_SLOT_US {schedule['slot_us']}U", header)
 
     def test_task_references_and_unused_tasks(self):
         compiler = shutil.which("cc")

@@ -51,6 +51,13 @@
 #define ZULE_CONFIG_WATCHDOG 0
 #endif
 
+/* Optional feature: the slot count, slots elapsed since initialization, for an
+ * application timing its own work by counting the scheduler's slots. Needs no
+ * timebase. See zule_slot_count_get() in zule.h. */
+#ifndef ZULE_CONFIG_SLOT_COUNT
+#define ZULE_CONFIG_SLOT_COUNT 0
+#endif
+
 /* Optional feature: tick timing check. Faults when a tick deviates from its
  * expected time, early or late, by more than ZULE_CONFIG_TICK_TOLERANCE_US
  * microseconds, which has no default and is required with the check. */

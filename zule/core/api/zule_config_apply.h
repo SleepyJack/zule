@@ -65,6 +65,10 @@
 #error "User hooks require ZULE_CONFIG_TIMEBASE"
 #endif
 
+#if ZULE_CONFIG_SLOT_COUNT != 0 && ZULE_CONFIG_SLOT_COUNT != 1
+#error "ZULE_CONFIG_SLOT_COUNT must be 0 or 1"
+#endif
+
 #if ZULE_CONFIG_TICK_CHECK != 0 && ZULE_CONFIG_TICK_CHECK != 1
 #error "ZULE_CONFIG_TICK_CHECK must be 0 or 1"
 #endif
