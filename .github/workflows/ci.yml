@@ -105,21 +105,13 @@ jobs:
           $IN_IMAGE python tools/build_presets.py --preset posix
           examples/minimal examples/showcase examples/modes examples/trace
 
+      # Every generated file, by glob, so a new one the generator emits is
+      # checked without editing this step. The glob expands on the runner, and
+      # an empty match fails rather than passing quietly.
       - name: Check generated C formatting
         run: >-
           $IN_IMAGE python tools/format.py --check
-          build/examples/minimal/posix/zule_minimal_schedule/zule_schedule_definition.c
-          build/examples/minimal/posix/zule_minimal_schedule/zule_task_ids.h
-          build/examples/minimal/posix/zule_minimal_schedule/zule_schedule_ids.h
-          build/examples/showcase/posix/zule_showcase_schedule/zule_schedule_definition.c
-          build/examples/showcase/posix/zule_showcase_schedule/zule_task_ids.h
-          build/examples/showcase/posix/zule_showcase_schedule/zule_schedule_ids.h
-          build/examples/modes/posix/zule_modes_schedule/zule_schedule_definition.c
-          build/examples/modes/posix/zule_modes_schedule/zule_task_ids.h
-          build/examples/modes/posix/zule_modes_schedule/zule_schedule_ids.h
-          build/examples/trace/posix/zule_trace_schedule/zule_schedule_definition.c
-          build/examples/trace/posix/zule_trace_schedule/zule_task_ids.h
-          build/examples/trace/posix/zule_trace_schedule/zule_schedule_ids.h
+          build/examples/*/posix/*_schedule/*.[ch]
 
       # What each example must do is in tools/check_examples.py, which builds it,
       # runs it, and reports what it printed; CI runs one target per step.
