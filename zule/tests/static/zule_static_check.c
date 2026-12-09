@@ -8,6 +8,7 @@
 #include "zule.h"
 #include "zule_schedule_ids.h"
 #include "zule_task_ids.h"
+#include "zule_tasks.h"
 
 #if ZULE_CONFIG_MODULE_TICK_TIMING
 #include "zule_tick_timing.h"

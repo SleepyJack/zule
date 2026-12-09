@@ -5,6 +5,7 @@
 #include "zule.h"
 #include "zule_schedule_ids.h"
 #include "zule_task_stats.h"
+#include "zule_tasks.h"
 #include "zule_tick_timing.h"
 
 /* Only the handler writes these while running. Main reads after zule_run()

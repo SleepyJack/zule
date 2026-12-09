@@ -3,6 +3,7 @@
 
 #include "zule.h"
 #include "zule_schedule_ids.h"
+#include "zule_tasks.h"
 
 /* Operating modes as schedules. The run starts in the startup schedule, whose
  * idle slots absorb startup latency, so no window of the operational schedule

@@ -79,6 +79,8 @@ only. It does not verify execution times, timer limits, or task dependencies.
 Each task name determines:
 
 - the task function the application provides, `void zule_task_<name>(void)`;
+- a declaration, `void zule_task_<name>(void)`, in the generated
+  `zule_tasks.h`, which the application includes where it defines its tasks;
 - a task ID constant, `ZULE_TASK_ID_<NAME>`, in the generated `zule_task_ids.h`;
 - the diagnostic name, when [task names](#build-settings) are enabled.
 

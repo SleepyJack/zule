@@ -44,6 +44,7 @@ class GenerationTests(unittest.TestCase):
 #include "zule_task_ids.h"
 #include "zule_task_ids.h"
 #include "zule_schedule_ids.h"
+#include "zule_tasks.h"
 #include "zule_modules_schedule_data.h"
 #include "zule_modules_task_data.h"
 #include "zule_schedule_definition.h"
@@ -137,21 +138,38 @@ int main(void) {
             self.assertIn("#if ZULE_MODULES_SCHEDULE_DATA", output.read_text())
             self.assertIn("zule_modules_schedule_data[1U];", output.read_text())
             original = output.read_bytes()
-            header = Path(directory) / "zule_task_ids.h"
-            original_header = header.read_bytes()
+            headers = [Path(directory) / name for name in ("zule_task_ids.h", "zule_tasks.h")]
+            original_headers = [header.read_bytes() for header in headers]
             self.assertEqual(generate_schedule(schedule, directory).read_bytes(), original)
-            self.assertEqual(header.read_bytes(), original_header)
+            self.assertEqual([header.read_bytes() for header in headers], original_headers)
             reordered = load_schedule(FIXTURES / "valid/reordered-control-loop.json")
             self.assertEqual(generate_schedule(reordered, directory).read_bytes(), original)
-            self.assertEqual(header.read_bytes(), original_header)
+            self.assertEqual([header.read_bytes() for header in headers], original_headers)
 
     def test_repeated_task_is_declared_once(self):
         schedule = load_schedule(FIXTURES / "valid/repeated-task.json")
         with tempfile.TemporaryDirectory() as directory:
             source = generate_schedule(schedule, directory).read_text()
-            self.assertEqual(source.count("extern void zule_task_sense(void);"), 1)
+            header = (Path(directory) / "zule_tasks.h").read_text()
+            # A task placed in several windows is declared once, in the header
+            # the schedule and the application both include.
+            self.assertEqual(header.count("void zule_task_sense(void);"), 1)
+            self.assertNotIn("zule_task_sense(void);", source)
+            self.assertIn('#include "zule_tasks.h"', source)
             self.assertIn("{&zule_tasks[ZULE_TASK_ID_SENSE], 0U, 2U}", source)
             self.assertIn("{&zule_tasks[ZULE_TASK_ID_SENSE], 2U, 2U}", source)
+
+    def test_tasks_header_declares_every_task_in_name_order(self):
+        """Every task is declared, guarded, and ordered by name, used or not."""
+        schedule = load_schedule(FIXTURES / "valid/unused-task.json")
+        with tempfile.TemporaryDirectory() as directory:
+            generate_schedule(schedule, directory)
+            header = (Path(directory) / "zule_tasks.h").read_text()
+        self.assertIn("#ifndef ZULE_TASKS_H", header)
+        declarations = [line for line in header.splitlines() if line.startswith("void zule_task_")]
+        self.assertEqual(
+            declarations,
+            [f"void zule_task_{name}(void);" for name in sorted(schedule["tasks"])])
 
     def test_task_references_and_unused_tasks(self):
         compiler = shutil.which("cc")
@@ -177,6 +195,7 @@ int main(void) {
 #include "zule_task_ids.h"
 #include "zule_schedule_ids.h"
 #include "zule_schedule_definition.h"
+#include "zule_tasks.h"
 void zule_task_sense(void) {}
 void zule_task_control(void) {}
 int main(void) {
@@ -204,6 +223,7 @@ int main(void) {
 #include "zule_task_ids.h"
 #include "zule_schedule_ids.h"
 #include "zule_schedule_definition.h"
+#include "zule_tasks.h"
 void zule_task_sense(void) {}
 void zule_task_control(void) {}
 void zule_task_mode_manager(void) {}

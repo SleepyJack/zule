@@ -3,6 +3,7 @@
 
 #include "zule.h"
 #include "zule_schedule_ids.h"
+#include "zule_tasks.h"
 #include "zule_trace.h"
 
 /* Capture a run in the trace module, and write it out for the host tools. The
