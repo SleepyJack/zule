@@ -85,6 +85,20 @@ zule_result_t zule_terminate(void) {
     return result;
 }
 
+#if ZULE_CONFIG_SLOT_COUNT
+zule_result_t zule_slot_count_get(uint32_t *slots) {
+    zule_result_t result = ZULE_RESULT_NOT_INITIALIZED;
+    if (slots == NULL) {
+        result = ZULE_RESULT_INVALID_CONFIG;
+    } else if (running) {
+        result = zule_scheduler_slot_count_get(slots);
+    } else {
+        /* Not running: *slots is left as it was. */
+    }
+    return result;
+}
+#endif
+
 #if ZULE_CONFIG_TIMEBASE
 uint32_t zule_timebase_hz(void) {
     return zule_port_time_hz();

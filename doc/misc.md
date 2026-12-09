@@ -82,12 +82,22 @@ of a run.
   `ZULE_TASK_ID_SENSE`, for comparison with `zule_fault_info_t.task_id`, and
   `zule_schedule_ids.h` likewise defines `zule_schedule_id_t` and the schedule ID
   constants. The generated `zule_tasks.h` declares the task functions, so the
-  generated schedule and the application's definitions share one declaration.
+  generated schedule and the application's definitions share one declaration,
+  and `zule_schedule_timing.h` defines `ZULE_SLOT_US`.
 - There is no public type for a task function. A task reaches the scheduler only
   through the generated table, so nothing in the public API takes one, and C
   cannot define a function through a function-pointer typedef; the internal
   `zule_task_function_t` in `zule/core/inc/zule_schedule.h` is the table's field
   type.
+- `zule_slot_count_get()` counts slots rather than cycles, which is what makes
+  it convertible to time: the cycle count continues across a schedule switch
+  while each schedule has its own cycle length, so cycles and the cycle count do
+  not multiply out to a duration. Slots do, because every schedule in a schedule
+  file shares `slot_us`.
+- There are no timing arguments to task functions, and no accessor for the
+  current slot, cycle or window. A slot read live would be stale on return and
+  says nothing a task placed at uneven intervals can use; the slot count and the
+  hook parameters cover the cases without changing the task contract.
 - Applications see only the public API; the internal headers in
   `zule/core/inc/` and `zule/modules/inc/` are visible only to the Zule library,
   its tests, and the generated schedule.

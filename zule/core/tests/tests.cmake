@@ -39,6 +39,10 @@ zule_add_test_config(zule_test_config_switch_hooks
     ZULE_CONFIG_USER_HOOK_TICK_SCHEDULE_SWITCH=1)
 zule_add_test(zule_switch_hooks zule_switch_test.c zule_test_config_switch_hooks)
 
+# The slot count, which needs no other feature, not even the timebase.
+zule_add_test_config(zule_test_config_slot_count ZULE_CONFIG_SLOT_COUNT=1)
+zule_add_test(zule_slot_count zule_slot_count_test.c zule_test_config_slot_count)
+
 # The tick timing check, with a 10 us tolerance and the tick start hook, which
 # shares the check's time read.
 zule_add_test_config(zule_test_config_tick_check

@@ -263,6 +263,36 @@ The [task statistics module](modules.md#task-statistics) measures execution
 time and dispatch latency for every task this way, without any hooks of the
 application's own.
 
+## Counting slots
+
+`zule_slot_count_get(&slots)` returns the slots elapsed since initialization: a
+counter the tick advances once per slot. With `ZULE_SLOT_US`, from the generated
+`zule_schedule_timing.h`, it gives a task elapsed time without a clock, and
+without assuming its own invocations are evenly spaced, which they are not when
+a task holds several windows of a cycle:
+
+```c
+#include "zule_schedule_timing.h"
+
+#define TIMEOUT_SLOTS (2000U / ZULE_SLOT_US)  /* 2 ms. */
+
+uint32_t now;
+(void)zule_slot_count_get(&now);
+if ((now - started) >= TIMEOUT_SLOTS) {  /* Right across a wrap. */
+    give_up();
+}
+```
+
+Enabled by `ZULE_CONFIG_SLOT_COUNT`; it needs no timebase. The count wraps
+modulo 2^32, so measure by unsigned subtraction. It is for tasks: a call outside
+a run returns `ZULE_RESULT_NOT_INITIALIZED` and leaves `slots` alone, and a null
+pointer returns `ZULE_RESULT_INVALID_CONFIG`.
+
+It counts slots, not elapsed real time: it stops while a fault is latched, and
+says nothing about whether the ticks arrived on time, which the
+[tick timing check](core.md#tick-timing-check) measures. For timing finer than a
+slot, read the timebase.
+
 ## Reading the timebase
 
 `zule_timebase_get(&counts)` reads the timebase a hook timestamp comes from, so
@@ -337,7 +367,7 @@ Zule provides:
 | Name | Use |
 | --- | --- |
 | `zule::zule` | The Zule library to link: the core and the [modules](modules.md). It carries the public include path and the build settings, so the application, Zule, the port, and the generated schedule share them. |
-| `zule_add_schedule(<target> SCHEDULE <json> [OUTPUT_DIR <dir>])` | Generates the schedule at build time, compiles it, and links it into `<target>`, whose sources can then include `zule_tasks.h`, `zule_task_ids.h`, and `zule_schedule_ids.h`. Output defaults to `<target>_schedule/` in the calling binary directory. One schedule file per application is supported; it can define [multiple schedules](configuration.md#multiple-schedules). |
+| `zule_add_schedule(<target> SCHEDULE <json> [OUTPUT_DIR <dir>])` | Generates the schedule at build time, compiles it, and links it into `<target>`, whose sources can then include `zule_tasks.h`, `zule_task_ids.h`, `zule_schedule_ids.h`, and `zule_schedule_timing.h`. Output defaults to `<target>_schedule/` in the calling binary directory. One schedule file per application is supported; it can define [multiple schedules](configuration.md#multiple-schedules). |
 
 `zule_add_schedule()` needs Python 3.10 or later with
 [`zule/tools/schedule/requirements.txt`](../zule/tools/schedule/requirements.txt)
@@ -367,5 +397,5 @@ python -m zule_schedule generate path/to/schedule.json path/to/output
 ```
 
 This writes `zule_schedule_definition.c`, `zule_tasks.h`, `zule_task_ids.h`,
-and `zule_schedule_ids.h`; add the output
+`zule_schedule_ids.h`, and `zule_schedule_timing.h`; add the output
 directory to the application's include path.

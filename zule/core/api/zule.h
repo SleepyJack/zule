@@ -173,6 +173,16 @@ void zule_critical_exit(void);
  * with no request pending. */
 zule_result_t zule_schedule_request(uint32_t schedule_id);
 
+#if ZULE_CONFIG_SLOT_COUNT
+/* Read the slots elapsed since initialization into *slots: a counter advanced
+ * once per slot. Convert with ZULE_SLOT_US from the generated
+ * zule_schedule_timing.h. Wraps modulo 2^32, so measure by unsigned
+ * subtraction. Frozen while a fault is latched. Call from a task. Returns OK;
+ * INVALID_CONFIG for a null pointer; and NOT_INITIALIZED when the scheduler is
+ * not running, leaving *slots unchanged. */
+zule_result_t zule_slot_count_get(uint32_t *slots);
+#endif
+
 #if ZULE_CONFIG_TIMEBASE
 /* Return the timebase frequency in counts per second, for converting hook
  * timestamps and other timebase counts. Nonzero, constant, and callable at any

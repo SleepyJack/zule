@@ -39,6 +39,12 @@ typedef struct {
     bool terminate_requested;
     uint32_t slot;
     uint32_t cycle_count;
+#if ZULE_CONFIG_SLOT_COUNT
+    /* Slots elapsed since init, advanced with slot, so it stops when a fault
+     * stops the scheduler's clock. Written in tick context and read in
+     * application context inside the critical section. */
+    uint32_t slot_count;
+#endif
     size_t active_window_ind;
     zule_task_execution_t exec;
     bool initialized;
@@ -138,6 +144,9 @@ zule_result_t zule_scheduler_init(zule_fault_handler_t on_fault, uint32_t schedu
 #endif
         scheduler.slot = 0U;
         scheduler.cycle_count = 0U;
+#if ZULE_CONFIG_SLOT_COUNT
+        scheduler.slot_count = 0U;
+#endif
         scheduler.active_window_ind = 0U;
         scheduler.exec.task = NULL;
         scheduler.exec.state = ZULE_TASK_IDLE;
@@ -309,6 +318,11 @@ static void process_tick(void) {
     if (scheduler.exec.fault == ZULE_RESULT_OK) {
         // Advance the slot
         ++scheduler.slot;
+#if ZULE_CONFIG_SLOT_COUNT
+        /* Slots elapsed, across cycles and schedule switches alike. It wraps
+         * modulo 2^32, as the documented interval arithmetic assumes. */
+        ++scheduler.slot_count;
+#endif
         if (scheduler.slot == scheduler.schedule->cycle_slots) {
             scheduler.slot = 0U;
             ++scheduler.cycle_count;
@@ -394,6 +408,22 @@ zule_result_t zule_scheduler_schedule_request(uint32_t schedule_id) {
     }
     return result;
 }
+
+#if ZULE_CONFIG_SLOT_COUNT
+zule_result_t zule_scheduler_slot_count_get(uint32_t *slots) {
+    zule_result_t result = ZULE_RESULT_NOT_INITIALIZED;
+    if (scheduler.initialized) {
+        /* Only the tick writes the count, and it cannot run inside the critical
+         * section, so the read sees one tick's value whatever the port's word
+         * size and threading. */
+        const zule_port_critical_state_t critical_state = zule_port_critical_enter();
+        *slots = scheduler.slot_count;
+        zule_port_critical_exit(critical_state);
+        result = ZULE_RESULT_OK;
+    }
+    return result;
+}
+#endif
 
 zule_result_t zule_scheduler_idle(void) {
     zule_result_t result = ZULE_RESULT_NOT_INITIALIZED;
