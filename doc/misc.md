@@ -81,7 +81,13 @@ of a run.
 - The generated `zule_task_ids.h` defines `zule_task_id_t` and constants such as
   `ZULE_TASK_ID_SENSE`, for comparison with `zule_fault_info_t.task_id`, and
   `zule_schedule_ids.h` likewise defines `zule_schedule_id_t` and the schedule ID
-  constants.
+  constants. The generated `zule_tasks.h` declares the task functions, so the
+  generated schedule and the application's definitions share one declaration.
+- There is no public type for a task function. A task reaches the scheduler only
+  through the generated table, so nothing in the public API takes one, and C
+  cannot define a function through a function-pointer typedef; the internal
+  `zule_task_function_t` in `zule/core/inc/zule_schedule.h` is the table's field
+  type.
 - Applications see only the public API; the internal headers in
   `zule/core/inc/` and `zule/modules/inc/` are visible only to the Zule library,
   its tests, and the generated schedule.

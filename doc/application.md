@@ -8,13 +8,21 @@ the [examples](../examples/README.md) are complete applications.
 ## Tasks
 
 Provide one function for each task declared in the
-[schedule](configuration.md#schedule):
+[schedule](configuration.md#schedule), and include the generated
+`zule_tasks.h`, which declares them:
 
 ```c
+#include "zule_tasks.h"
+
 void zule_task_sense(void) {
     /* ... */
 }
 ```
+
+The scheduler calls each task through `void (*)(void)`. A definition with any
+other signature is undefined behaviour, and the declaration is what makes the
+compiler reject it, so include the header in the translation unit that defines
+the tasks. A task declared by the schedule and never defined fails at link.
 
 All tasks run sequentially in [application context](architecture.md#application-context),
 outside critical sections. There is no preemption between tasks, so data shared
@@ -329,7 +337,7 @@ Zule provides:
 | Name | Use |
 | --- | --- |
 | `zule::zule` | The Zule library to link: the core and the [modules](modules.md). It carries the public include path and the build settings, so the application, Zule, the port, and the generated schedule share them. |
-| `zule_add_schedule(<target> SCHEDULE <json> [OUTPUT_DIR <dir>])` | Generates the schedule at build time, compiles it, and links it into `<target>`, whose sources can then include `zule_task_ids.h` and `zule_schedule_ids.h`. Output defaults to `<target>_schedule/` in the calling binary directory. One schedule file per application is supported; it can define [multiple schedules](configuration.md#multiple-schedules). |
+| `zule_add_schedule(<target> SCHEDULE <json> [OUTPUT_DIR <dir>])` | Generates the schedule at build time, compiles it, and links it into `<target>`, whose sources can then include `zule_tasks.h`, `zule_task_ids.h`, and `zule_schedule_ids.h`. Output defaults to `<target>_schedule/` in the calling binary directory. One schedule file per application is supported; it can define [multiple schedules](configuration.md#multiple-schedules). |
 
 `zule_add_schedule()` needs Python 3.10 or later with
 [`zule/tools/schedule/requirements.txt`](../zule/tools/schedule/requirements.txt)
@@ -358,6 +366,6 @@ definitions the port's README requires. Generate the schedule from
 python -m zule_schedule generate path/to/schedule.json path/to/output
 ```
 
-This writes `zule_schedule_definition.c`, `zule_task_ids.h`, and
-`zule_schedule_ids.h`; add the output
+This writes `zule_schedule_definition.c`, `zule_tasks.h`, `zule_task_ids.h`,
+and `zule_schedule_ids.h`; add the output
 directory to the application's include path.

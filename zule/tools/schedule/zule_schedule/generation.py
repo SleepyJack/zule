@@ -38,6 +38,7 @@ def generate_schedule(schedule: Any, output_dir: str | Path) -> Path:
 
     task_header = _id_header(
         "task", "ZULE_TASK_IDS_H", "ZULE_TASK_ID", "zule_task_id_t", task_names)
+    tasks_header = _tasks_header(task_names)
     schedule_header = _id_header(
         "schedule", "ZULE_SCHEDULE_IDS_H", "ZULE_SCHEDULE_ID", "zule_schedule_id_t",
         [name for name, _, _ in cycles])
@@ -49,11 +50,11 @@ def generate_schedule(schedule: Any, output_dir: str | Path) -> Path:
         '#include "zule_schedule_definition.h"',
         '#include "zule_schedule_ids.h"',
         '#include "zule_task_ids.h"',
-        "",
+        # The task declarations come from the generated header the application
+        # includes too, so one declaration covers both the definition and the
+        # table that takes the function's address.
+        '#include "zule_tasks.h"',
     ]
-    # Declaration order does not depend on JSON object key order.
-    for name in task_names:
-        lines.append(f"extern void zule_task_{name}(void);")
     # The tables are used only by zule_schedule_definition_get(), so they are defined
     # inside it (MISRA C:2012 rule 8.9); as static const objects they keep static
     # storage. Every schedule shares the one task table.
@@ -149,6 +150,7 @@ def generate_schedule(schedule: Any, output_dir: str | Path) -> Path:
     try:
         outputs = (
             (directory / "zule_task_ids.h", task_header),
+            (directory / "zule_tasks.h", tasks_header),
             (directory / "zule_schedule_ids.h", schedule_header),
             (output, source),
         )
@@ -163,6 +165,29 @@ def generate_schedule(schedule: Any, output_dir: str | Path) -> Path:
         for temporary, _ in temporary_files:
             temporary.unlink(missing_ok=True)
     return output
+
+
+def _tasks_header(names: list[str]) -> str:
+    """Return a header declaring each task function the schedule dispatches."""
+    lines = [
+        "/* Generated Zule task declarations. Do not edit. */",
+        "#ifndef ZULE_TASKS_H",
+        "#define ZULE_TASKS_H",
+        "",
+        "/* The task functions this schedule dispatches, which the application defines.",
+        " * Include this header where they are defined: the scheduler calls each one",
+        " * through void (*)(void), so a definition that does not match is undefined",
+        " * behaviour, and a visible declaration is what makes the compiler reject it. */",
+    ]
+    # Declaration order does not depend on JSON object key order.
+    for name in names:
+        lines.append(f"void zule_task_{name}(void);")
+    lines.extend([
+        "",
+        "#endif",
+        "",
+    ])
+    return "\n".join(lines)
 
 
 def _id_header(kind: str, guard: str, prefix: str, type_name: str, names: list[str]) -> str:

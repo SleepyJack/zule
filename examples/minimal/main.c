@@ -2,6 +2,7 @@
 
 #include "zule.h"
 #include "zule_schedule_ids.h"
+#include "zule_tasks.h"
 
 /* The smallest complete Zule application: two tasks, a fault handler, and
  * zule_run(). It uses no optional features and no output, so it runs on every
