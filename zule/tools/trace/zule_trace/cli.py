@@ -10,18 +10,18 @@ from . import packets, rendering, schedule, timeline
 def _decode(args: argparse.Namespace) -> int:
     """Read the packets a target exported and render what they say."""
     try:
-        unwrapped = packets.unwrap(Path(args.trace).read_bytes())
-        read = packets.read(unwrapped.data)
+        read = packets.read(Path(args.trace).read_bytes())
         ran = schedule.load(Path(args.schedule))
     except (OSError, ValueError, KeyError) as error:
         print(f"{error}", file=sys.stderr)
         return 1
 
-    for problem in unwrapped.problems + read.problems:
+    for problem in read.problems:
         print(f"{args.trace}: {problem}", file=sys.stderr)
     if read.skipped != 0:
         print(
-            f"{args.trace}: {read.skipped} bytes were not part of a packet",
+            f"{args.trace}: {read.skipped} bytes were not part of a packet, as a"
+            " console capture's printing is not",
             file=sys.stderr,
         )
     if not read.packets:
@@ -47,7 +47,7 @@ def _decode(args: argparse.Namespace) -> int:
         print("\n".join(rendering.lines(decoded)))
     # Packets that could not be read leave holes in what is shown, so a caller
     # that checks the status hears about them.
-    return 1 if (unwrapped.problems or read.problems) else 0
+    return 1 if read.problems else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -59,8 +59,8 @@ def main(argv: list[str] | None = None) -> int:
     decode.add_argument("schedule", help="path to the JSON schedule the trace ran")
     decode.add_argument(
         "trace",
-        help="path to what the application exported: the packets, or a console log"
-        " holding them as marked base64 lines",
+        help="path to what the application exported: its packets, or a capture of"
+        " the console it exported over, which holds them among its printing",
     )
     decode.add_argument(
         "--format",

@@ -6,9 +6,9 @@ CRC-32 over the whole packet. Each packet stands alone, so a stream is read by
 finding the next sync word, which is how a transport that loses or corrupts one
 packet costs that packet alone.
 
-Packets reach a host either as those bytes or, where they share a console with
-an application's printing, as base64 on marked lines, which unwrap() takes back
-to bytes; see its own description.
+That is what lets a capture hold more than packets. A target with one serial
+port exports over the console it also prints to, so its capture is the console:
+the packets are found in it and the printing is passed over.
 
 Reading is a pure function of the bytes: every packet that fails its CRC, or
 ends short, or carries a version this does not know, is reported rather than
@@ -16,8 +16,6 @@ guessed at, since a trace that reads plausibly but wrongly is worse than one
 that reports a hole.
 """
 
-import base64
-import binascii
 import struct
 import zlib
 from dataclasses import dataclass, field
@@ -27,10 +25,6 @@ SYNC = b"ZTRC"
 VERSION = 1
 HEADER_BYTES = 32
 EVENT_BYTES = 8
-
-# What marks a line of encoded packet on a console the application also prints
-# to, as examples/trace/main.c writes it.
-MARKER = b"ZTRC64:"
 
 _HEADER = struct.Struct("<4sIIIIII")
 _CRC = struct.Struct("<I")
@@ -160,47 +154,6 @@ def read(data: bytes) -> Reading:
             reading.skipped += 1
             at += 1
     return reading
-
-
-@dataclass
-class Unwrapped:
-    """Packet bytes recovered from a capture, and what could not be read."""
-
-    data: bytes
-    # Marked lines the capture held, which is 0 when it was packet bytes
-    # already and data is then the capture unchanged.
-    lines: int = 0
-    problems: list[str] = field(default_factory=list)
-
-
-def unwrap(data: bytes) -> Unwrapped:
-    """Take a capture back to packet bytes, whether or not it is encoded.
-
-    A target with one console sends its packets as base64 on lines marked with
-    MARKER, so that what it prints and what it exports can share a serial port
-    without either spoiling the other: the encoding survives a console that
-    translates newlines, and a line is a unit the host can recover whole or
-    discard. A capture is then the console's log, and the lines it also holds
-    are passed over.
-
-    A capture holding no marked line is packet bytes already, and is returned
-    unchanged; read() finds the packets in it either way. A marked line that is
-    not sound base64, which a console that dropped or mangled bytes would give,
-    costs that line's packet and is reported.
-    """
-    unwrapped = Unwrapped(data)
-    if MARKER not in data:
-        return unwrapped
-    recovered = bytearray()
-    for number, line in enumerate(data.split(b"\n"), start=1):
-        for payload in line.split(MARKER)[1:]:
-            unwrapped.lines += 1
-            try:
-                recovered += base64.b64decode(payload.strip(), validate=True)
-            except (binascii.Error, ValueError):
-                unwrapped.problems.append(f"line {number} is not sound base64")
-    unwrapped.data = bytes(recovered)
-    return unwrapped
 
 
 def events_of(data: bytes) -> Iterator[Event]:

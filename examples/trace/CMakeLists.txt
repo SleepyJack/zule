@@ -15,6 +15,9 @@ add_subdirectory(../../zule zule)
 
 add_executable(zule_trace main.c)
 set_target_properties(zule_trace PROPERTIES C_EXTENSIONS OFF)
+# trace_sink.h, which each target's trace_sink.c implements from its own
+# directory.
+target_include_directories(zule_trace PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(zule_trace PRIVATE zule::zule)
 zule_add_schedule(zule_trace SCHEDULE config/schedule.json)
 # A target that needs its own sources or options defines this function.

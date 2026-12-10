@@ -4,7 +4,6 @@ The packets here are built from that layout rather than by the code under test,
 so the two agree about the format rather than about each other.
 """
 
-import base64
 import struct
 import unittest
 import zlib
@@ -120,49 +119,12 @@ class PacketTests(unittest.TestCase):
         self.assertEqual(read.problems, [])
         self.assertEqual(read.skipped, 30)
 
-
-def encoded(*blocks):
-    """A console log holding packets the way examples/trace/main.c writes them."""
-    lines = [b"Zule trace: starting in the startup schedule"]
-    lines += [packets.MARKER + base64.b64encode(block) for block in blocks]
-    lines.append(b"Zule trace: exported")
-    return b"\r\n".join(lines) + b"\r\n"
-
-
-class EncodedCaptureTests(unittest.TestCase):
-    """Packets shared with an application's printing, as marked base64 lines."""
-
-    def test_marked_lines_come_back_as_the_bytes_they_carried(self):
-        one = packet([(1, TASK_START, 0, 0)])
-        two = packet([(2, TASK_END, 0, 0)])
-        unwrapped = packets.unwrap(encoded(one, two))
-        self.assertEqual(unwrapped.problems, [])
-        self.assertEqual(unwrapped.lines, 2)
-        self.assertEqual(unwrapped.data, one + two)
-        self.assertEqual(len(packets.read(unwrapped.data).packets), 2)
-
-    def test_a_capture_of_packet_bytes_is_left_as_it_is(self):
-        data = packet([(1, TASK_START, 0, 0)])
-        unwrapped = packets.unwrap(data)
-        self.assertEqual(unwrapped.lines, 0)
-        self.assertEqual(unwrapped.data, data)
-
-    def test_a_line_a_console_mangled_costs_its_packet_and_is_reported(self):
-        log = bytearray(encoded(packet([(1, TASK_START, 0, 0)]), packet([(2, TASK_END, 0, 0)])))
-        at = log.index(packets.MARKER) + len(packets.MARKER)
-        log[at] = ord("!")
-        unwrapped = packets.unwrap(bytes(log))
-        self.assertEqual(unwrapped.lines, 2)
-        self.assertEqual(len(unwrapped.problems), 1)
-        self.assertEqual(len(packets.read(unwrapped.data).packets), 1)
-
-    def test_printing_that_ran_into_a_marked_line_keeps_the_packet(self):
-        """An application printing without a newline leaves the marker mid-line."""
-        block = packet([(3, FAULT, packets.NO_TASK, 0)])
-        log = b"working... " + packets.MARKER + base64.b64encode(block) + b"\r\n"
-        unwrapped = packets.unwrap(log)
-        self.assertEqual(unwrapped.problems, [])
-        self.assertEqual(unwrapped.data, block)
+    def test_printing_around_a_packet_leaves_it_readable(self):
+        """A console carries the printing of a run as well as its packets."""
+        data = b"mode_manager: switching\r\n" + packet([(1, FAULT, packets.NO_TASK, 0)])
+        read = packets.read(data + b"Zule trace: exported\r\n")
+        self.assertEqual(read.problems, [])
+        self.assertEqual([event.kind_name for event in read.events], ["fault"])
 
 
 if __name__ == "__main__":
