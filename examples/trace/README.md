@@ -19,7 +19,8 @@ application records, exports, and the host decodes.
   than sleeping, which a board cannot do. After three operational cycles the
   mode manager arms an overrun, and the next `control` run takes 42 ms of its
   30 ms budget, so the window ends under it. That faults, which freezes the
-  trace, and `main()` reads the events and writes them as packets.
+  trace, and `main()` reads the events and exports them as packets through the
+  target's [`trace_sink.h`](trace_sink.h).
 
 The overrun is this example's successful end: `zule_run()` returns
 `ZULE_RESULT_EXECUTION_OVERRUN` and the program exits 0 after about four tenths
@@ -55,7 +56,9 @@ leaves them off, as the defaults do, records 38 events for this run rather than
 [`capture/`](capture) holds a run of this example on `qemu-mps2-an385`, so the
 output can be read without building anything:
 
-- [`trace.ztrc`](capture/trace.ztrc): the packets the application wrote.
+- [`trace.ztrc`](capture/trace.ztrc): the console the run exported over, which
+  is what a target with one serial port gives: the packets, among the 313 bytes
+  the example printed.
 - [`trace.perfetto.json`](capture/trace.perfetto.json): the same run decoded,
   which [Perfetto](https://ui.perfetto.dev)'s UI opens. The `run` group holds
   the run's own events, and a span for each tick's processing; each schedule's
@@ -95,14 +98,15 @@ moves a cycle, which is most changes to the core. To record your own:
 
 ```sh
 cmake --preset posix && cmake --build --preset posix
-../../build/examples/trace/posix/zule_trace my-trace.ztrc
+../../build/examples/trace/posix/zule_trace > my-trace.ztrc
 cd ../../zule/tools/trace
 python -m zule_trace decode ../../../examples/trace/config/schedule.json \
     ../../../examples/trace/my-trace.ztrc --started-in startup
 ```
 
-A target build takes no command line, so it writes `zule_trace.ztrc` in the
-directory QEMU runs in.
+The capture is the console, so a board is recorded the same way, by logging the
+serial port it prints to — with the terminal in raw mode, since the packets are
+bytes and a terminal that translates them would corrupt one.
 
 The decoder needs `--started-in` only when a trace has no run start to say
 which schedule a run began in; this one has, so the option merely agrees with
@@ -113,13 +117,20 @@ and the disagreement reported.
 
 | Target | Build and run |
 | --- | --- |
-| `posix` | `cmake --preset posix`, `cmake --build --preset posix`, then `../../build/examples/trace/posix/zule_trace [file]`; it stops itself at the overrun. |
-| `qemu-mps2-an385` | `cmake --preset qemu-mps2-an385`, `cmake --build --preset qemu-mps2-an385`, then `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -icount shift=0,sleep=off -kernel ../../build/examples/trace/qemu-mps2-an385/zule_trace`; it writes `zule_trace.ztrc` where it is run, through semihosting, and ends QEMU with its exit status. |
+| `posix` | `cmake --preset posix`, `cmake --build --preset posix`, then `../../build/examples/trace/posix/zule_trace > my-trace.ztrc`; it stops itself at the overrun. |
+| `qemu-mps2-an385` | `cmake --preset qemu-mps2-an385`, `cmake --build --preset qemu-mps2-an385`, then `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -icount shift=0,sleep=off -kernel ../../build/examples/trace/qemu-mps2-an385/zule_trace > my-trace.ztrc`; its console reaches the host through semihosting, and it ends QEMU with its exit status. |
 
-The example needs nothing of a target but the timebase and a way to write its
-trace out: on `qemu-mps2-an385` the board support links rdimon, so `fopen()`
-reaches the host's filesystem over semihosting. A board with neither needs the
-transport capture that is [planned](../../doc/planning.md#trace-module).
+The example needs nothing of a target but the timebase and somewhere to put
+bytes. Where that is belongs to the target, so each one implements
+[`trace_sink.h`](trace_sink.h): on `posix` and `qemu-mps2-an385` alike that is
+`fwrite()` to standard output, four lines either way, and a board writes to its
+serial port.
+
+The packets go out as they were packed, which is the one requirement a sink
+has. A board's console translates a newline into a carriage return and a
+newline for a terminal's sake, which would corrupt a packet, so its sink writes
+past that translation rather than through it — the text path's convenience has
+no business on the byte path.
 
 The timings a target run reports are QEMU's. With `-icount shift=0` the guest
 executes an instruction per nanosecond, which is far faster than the 25 MHz

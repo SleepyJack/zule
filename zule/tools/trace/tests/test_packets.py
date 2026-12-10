@@ -111,6 +111,21 @@ class PacketTests(unittest.TestCase):
         data = packet([(1, TASK_START, 0, 0)]) + b"rubbish"
         self.assertEqual([event.time_counts for event in packets.events_of(data)], [1])
 
+    def test_text_after_the_last_packet_is_passed_over_quietly(self):
+        """A console capture ends in whatever the application printed last."""
+        data = packet([(1, TASK_START, 0, 0)]) + b"Zule trace: exported 1 event\r\n"
+        read = packets.read(data)
+        self.assertEqual(len(read.packets), 1)
+        self.assertEqual(read.problems, [])
+        self.assertEqual(read.skipped, 30)
+
+    def test_printing_around_a_packet_leaves_it_readable(self):
+        """A console carries the printing of a run as well as its packets."""
+        data = b"mode_manager: switching\r\n" + packet([(1, FAULT, packets.NO_TASK, 0)])
+        read = packets.read(data + b"Zule trace: exported\r\n")
+        self.assertEqual(read.problems, [])
+        self.assertEqual([event.kind_name for event in read.events], ["fault"])
+
 
 if __name__ == "__main__":
     unittest.main()

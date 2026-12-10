@@ -6,6 +6,10 @@ CRC-32 over the whole packet. Each packet stands alone, so a stream is read by
 finding the next sync word, which is how a transport that loses or corrupts one
 packet costs that packet alone.
 
+That is what lets a capture hold more than packets. A target with one serial
+port exports over the console it also prints to, so its capture is the console:
+the packets are found in it and the printing is passed over.
+
 Reading is a pure function of the bytes: every packet that fails its CRC, or
 ends short, or carries a version this does not know, is reported rather than
 guessed at, since a trace that reads plausibly but wrongly is worse than one
@@ -91,12 +95,17 @@ class Reading:
 
 
 def _packet_at(data: bytes, start: int) -> tuple[Packet | None, int, str | None]:
-    """Read the packet at an offset: the packet, its length, and what was wrong."""
+    """Read the packet at an offset: the packet, its length, and what was wrong.
+
+    The sync word is tested first, so bytes that are not a packet are passed
+    over silently however few of them are left: a stream that ends in console
+    text would otherwise report a short packet for each of its last bytes.
+    """
+    if data[start : start + len(SYNC)] != SYNC:
+        return None, 0, None
     if (len(data) - start) < HEADER_BYTES:
         return None, 0, f"a packet at byte {start} is shorter than a header"
-    sync, version, reserved, count, slot_us, timebase_hz, kinds = _HEADER.unpack_from(data, start)
-    if sync != SYNC:
-        return None, 0, None
+    _, version, reserved, count, slot_us, timebase_hz, kinds = _HEADER.unpack_from(data, start)
     length = HEADER_BYTES + (count * EVENT_BYTES)
     if (len(data) - start) < length:
         return None, 0, (

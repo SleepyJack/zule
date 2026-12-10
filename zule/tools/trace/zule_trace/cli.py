@@ -10,8 +10,7 @@ from . import packets, rendering, schedule, timeline
 def _decode(args: argparse.Namespace) -> int:
     """Read the packets a target exported and render what they say."""
     try:
-        data = Path(args.trace).read_bytes()
-        read = packets.read(data)
+        read = packets.read(Path(args.trace).read_bytes())
         ran = schedule.load(Path(args.schedule))
     except (OSError, ValueError, KeyError) as error:
         print(f"{error}", file=sys.stderr)
@@ -21,7 +20,8 @@ def _decode(args: argparse.Namespace) -> int:
         print(f"{args.trace}: {problem}", file=sys.stderr)
     if read.skipped != 0:
         print(
-            f"{args.trace}: {read.skipped} bytes were not part of a packet",
+            f"{args.trace}: {read.skipped} bytes were not part of a packet, as a"
+            " console capture's printing is not",
             file=sys.stderr,
         )
     if not read.packets:
@@ -57,7 +57,11 @@ def main(argv: list[str] | None = None) -> int:
         "decode", help="decode a trace exported from a target against its schedule"
     )
     decode.add_argument("schedule", help="path to the JSON schedule the trace ran")
-    decode.add_argument("trace", help="path to the packets the application exported")
+    decode.add_argument(
+        "trace",
+        help="path to what the application exported: its packets, or a capture of"
+        " the console it exported over, which holds them among its printing",
+    )
     decode.add_argument(
         "--format",
         choices=("lines", "perfetto"),

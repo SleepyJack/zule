@@ -70,6 +70,11 @@ void zule_task_output(void) {
 }
 
 int main(void) {
+    /* The example prints as it runs, and a host pipes that to a file or a
+     * checker, where a block-buffered stream would hold the printing until the
+     * run ended, which this one never does. Unbuffered output costs a target
+     * nothing it was not paying: a console sends a character at a time
+     * regardless. */
     (void)setvbuf(stdout, NULL, _IONBF, 0);
     const zule_config_t config = {
         .on_fault = handle_fault,

@@ -1,17 +1,25 @@
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 
+#include "trace_sink.h"
 #include "zule.h"
 #include "zule_schedule_ids.h"
 #include "zule_tasks.h"
 #include "zule_trace.h"
 
-/* Capture a run in the trace module, and write it out for the host tools. The
- * run is made to be worth looking at: it starts in the startup schedule,
- * switches to the operational one, runs a few cycles of work, and then has the
- * control task overrun its budget, which faults and freezes the trace. The
- * trace therefore holds the whole run, from its first tick to the fault, and
- * the file this writes decodes into a timeline; see README.md. */
+/* Capture a run in the trace module, and export it for the host tools. The run
+ * is made to be worth looking at: it starts in the startup schedule, switches
+ * to the operational one, runs a few cycles of work, and then has the control
+ * task overrun its budget, which faults and freezes the trace. The trace
+ * therefore holds the whole run, from its first tick to the fault, and what
+ * this prints decodes into a timeline; see README.md.
+ *
+ * The export goes wherever the target sends bytes, which trace_sink.h leaves
+ * to the target: a board has no filesystem to write a file to, and may have
+ * only the serial port it is also printing to. A capture is then whatever
+ * those bytes were logged to, and the host tools find the packets in it. */
 
 /* Operational cycles to run before the control task overruns. The trace holds
  * the whole run, so this and ZULE_CONFIG_TRACE_EVENTS go together. */
@@ -27,12 +35,13 @@
 #define CONTROL_OVERRUN_WORK_US 42000U
 #define MODE_MANAGER_WORK_US 700U
 
-/* The default file the trace is written to, which argv[1] replaces. */
-#define DEFAULT_TRACE_PATH "zule_trace.ztrc"
-
 /* Events read from the trace at a time, and the packet that many fill. A real
  * application sizes these by what its transport sends at once. */
 #define BATCH_EVENTS 32U
+
+/* Bytes a packet of that many events takes. */
+#define PACKET_BYTES                                                                               \
+    (ZULE_TRACE_PACKET_HEADER_BYTES + (BATCH_EVENTS * ZULE_TRACE_PACKET_EVENT_BYTES))
 
 /* How far through the run the example is. Tasks run one after another, so this
  * needs no locking. */
@@ -112,43 +121,27 @@ static void handle_fault(const zule_fault_info_t *fault) {
     fault_seen = true;
 }
 
-/* Write the trace as packets, reading it a batch at a time, which is how an
+/* Export the trace as packets, reading it a batch at a time, which is how an
  * application with a transport of its own would send it. */
-static bool write_trace(const char *path) {
-    FILE *const file = fopen(path, "wb");
-    if (file == NULL) {
-        (void)fprintf(stderr, "cannot write %s\n", path);
-        return false;
-    }
+static void export_trace(void) {
     zule_trace_event_t events[BATCH_EVENTS];
-    uint8_t packet[ZULE_TRACE_PACKET_HEADER_BYTES + (BATCH_EVENTS * ZULE_TRACE_PACKET_EVENT_BYTES)];
-    size_t written = 0U;
+    uint8_t packet[PACKET_BYTES];
+    size_t exported = 0U;
     for (size_t count = zule_trace_read(events, BATCH_EVENTS); count != 0U;
          count = zule_trace_read(events, BATCH_EVENTS)) {
         const size_t bytes = zule_trace_pack(packet, sizeof(packet), events, count);
-        if (fwrite(packet, 1U, bytes, file) != bytes) {
-            (void)fprintf(stderr, "cannot write %s\n", path);
-            (void)fclose(file);
-            return false;
-        }
-        written += count;
+        trace_sink_write(packet, bytes);
+        exported += count;
     }
-    if (fclose(file) != 0) {
-        (void)fprintf(stderr, "cannot write %s\n", path);
-        return false;
-    }
-    printf("Zule trace: wrote %lu events to %s\n", (unsigned long)written, path);
-    return true;
+    printf("Zule trace: exported %lu events\n", (unsigned long)exported);
 }
 
-int main(int argc, char *argv[]) {
+int main(void) {
+    /* The example prints as it runs, and a host pipes that to a file or a
+     * checker, where a block-buffered stream would hold the printing until the
+     * run ended. Unbuffered output costs a target nothing it was not paying: a
+     * console sends a character at a time regardless. */
     (void)setvbuf(stdout, NULL, _IONBF, 0);
-    /* A target's C library may hand main() an empty argument rather than none:
-     * semihosting gives argv[0] whether or not a command line was passed. */
-    const char *path = DEFAULT_TRACE_PATH;
-    if ((argc > 1) && (argv[1] != NULL) && (argv[1][0] != '\0')) {
-        path = argv[1];
-    }
     counts_per_us = zule_timebase_hz() / 1000000U;
     if (counts_per_us == 0U) {
         (void)fputs("the timebase is slower than 1 MHz, so the work would not be timed\n", stderr);
@@ -184,9 +177,11 @@ int main(int argc, char *argv[]) {
          * tail of the run rather than all of it. */
         puts("Zule trace: the trace filled, so it starts where the overwriting did");
     }
-    if (!fault_seen || !write_trace(path)) {
+    if (!fault_seen) {
+        (void)fputs("the fault handler never ran, so the trace is not the run's\n", stderr);
         return 1;
     }
+    export_trace();
     /* The overrun is this example's successful end. */
     return 0;
 }

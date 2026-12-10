@@ -1,10 +1,13 @@
-"""Run the trace example and decode what it wrote, checking the whole path.
+"""Run the trace example and decode what it exported, checking the whole path.
 
-The example records a run, faults on purpose, and writes the trace as packets;
-the host tools read those packets against the same schedule and say what ran.
-Checking the two halves separately would let the format drift between them, so
-this runs the one into the other and checks the decoded timeline, which is what
-a user of the module ends up reading.
+The example records a run, faults on purpose, and exports the trace as packets
+over the console it also prints to; the host tools read those packets against
+the same schedule and say what ran. Checking the two halves separately would let
+the format drift between them, so this runs the one into the other and checks
+the decoded timeline, which is what a user of the module ends up reading.
+
+The console is captured as bytes, since it holds the packets as they were
+packed: reading it as text would translate a carriage return inside one.
 
 Each of the example's targets is checked the same way, so the module is held to
 the same timeline on a board as on the host. How the example runs is
@@ -30,9 +33,9 @@ SCHEDULE = ROOT / "examples" / EXAMPLE / "config" / "schedule.json"
 TRACE_TOOLS = ROOT / "zule" / "tools" / "trace"
 TARGETS = ("posix", "qemu-mps2-an385")
 
-# What the example writes its trace to when it is given no path, which is where
-# this looks for it: a target build has no command line to pass one on.
-TRACE_FILE = "zule_trace.ztrc"
+# What the example's console is captured to, which is the trace: the export
+# shares the console with the printing, as a target with one serial port must.
+CONSOLE_FILE = "console.capture"
 
 # How long a run may take. A target build runs in QEMU, which emulates the
 # four tenths of a second the run lasts rather than living through it.
@@ -42,7 +45,7 @@ SECONDS = 300.0
 RUN_CONTAINS = (
     "mode_manager: startup complete, switching to operational",
     "Zule trace: control overran",
-    "Zule trace: wrote ",
+    "Zule trace: exported ",
 )
 
 # What the decoded trace has to say. Every kind the example records appears,
@@ -65,10 +68,12 @@ DECODED_IN_ORDER = (
 DECODED_WITHOUT = ("note:", "may be the wrong one")
 
 
-def run(arguments: list[str], cwd: Path, seconds: float | None = None) -> subprocess.CompletedProcess:
+def run(
+    arguments: list[str], cwd: Path, seconds: float | None = None, text: bool = True
+) -> subprocess.CompletedProcess:
     print(f"\n$ cd {cwd} && {' '.join(arguments)}", flush=True)
     return subprocess.run(
-        arguments, cwd=cwd, capture_output=True, text=True, check=False, timeout=seconds
+        arguments, cwd=cwd, capture_output=True, text=text, check=False, timeout=seconds
     )
 
 
@@ -84,7 +89,7 @@ def in_order(output: str, wanted: tuple[str, ...], problems: list[str]) -> None:
 
 
 def check(target: str, no_build: bool) -> bool:
-    """Run the example for one target, decode what it wrote, and report."""
+    """Run the example for one target, decode what it exported, and report."""
     name = f"trace path on {target}"
     if not no_build and not build(EXAMPLE, target):
         print(f"\n{name}: FAIL\n  the build failed")
@@ -95,47 +100,46 @@ def check(target: str, no_build: bool) -> bool:
         return False
 
     problems: list[str] = []
-    decoded = subprocess.CompletedProcess([], 1, "", "")
     with tempfile.TemporaryDirectory() as directory:
-        # The run writes its trace beside itself, so it runs where the trace
-        # can go: a target build takes no path, having no command line.
         workspace = Path(directory)
         try:
-            ran = run(command(EXAMPLE, target, None), workspace, SECONDS)
+            ran = run(command(EXAMPLE, target, None), workspace, SECONDS, text=False)
         except subprocess.TimeoutExpired:
             print(f"\n{name}: FAIL\n  did not stop within {SECONDS:g} s")
             return False
-        print(ran.stdout, end="")
+        # The console is the capture: the packets are in it as bytes, so it is
+        # not echoed here — the decoded timeline below is what reads. A run
+        # that exported nothing fails in the decoder, which reports that no
+        # packet could be read.
+        trace = workspace / CONSOLE_FILE
+        trace.write_bytes(ran.stdout)
+        print(f"{len(ran.stdout)} bytes of console, the packets among them")
+        printed = ran.stdout.decode("utf-8", errors="replace")
         if ran.returncode != 0:
             problems.append(f"the example exited with status {ran.returncode}")
         for text in RUN_CONTAINS:
-            if text not in ran.stdout:
+            if text not in printed:
                 problems.append(f"the example never printed {text!r}")
-
-        trace = workspace / TRACE_FILE
-        if not trace.is_file() or trace.stat().st_size == 0:
-            problems.append(f"the example wrote no {TRACE_FILE}")
-        else:
-            decoded = run(
-                [
-                    sys.executable,
-                    "-m",
-                    "zule_trace",
-                    "decode",
-                    str(SCHEDULE),
-                    str(trace),
-                    "--started-in",
-                    "startup",
-                ],
-                TRACE_TOOLS,
-            )
-            print(decoded.stdout, end="")
-            if decoded.returncode != 0:
-                problems.append(f"decoding failed: {decoded.stderr.strip()}")
-            in_order(decoded.stdout, DECODED_IN_ORDER, problems)
-            for text in DECODED_WITHOUT:
-                if text in decoded.stdout:
-                    problems.append(f"the decoded trace reports {text!r}")
+        decoded = run(
+            [
+                sys.executable,
+                "-m",
+                "zule_trace",
+                "decode",
+                str(SCHEDULE),
+                str(trace),
+                "--started-in",
+                "startup",
+            ],
+            TRACE_TOOLS,
+        )
+        print(decoded.stdout, end="")
+        if decoded.returncode != 0:
+            problems.append(f"decoding failed: {decoded.stderr.strip()}")
+        in_order(decoded.stdout, DECODED_IN_ORDER, problems)
+        for text in DECODED_WITHOUT:
+            if text in decoded.stdout:
+                problems.append(f"the decoded trace reports {text!r}")
 
     if problems:
         print(f"\n{name}: FAIL")

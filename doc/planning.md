@@ -49,6 +49,43 @@ tools and configurations.
 
 - Consider an example for measuring and checking timing on a target, such as
   setting budgets and the tick timing tolerance from the modules' measurements.
+- **A watchdog example on the NUCLEO**, exercising
+  [`zule_user_watchdog()`](application.md#watchdog) against a real peripheral.
+  The core side is done; what an example adds is the peripheral, and a console
+  that reads across the reset: a task overruns, the fault latches, the callback
+  stops servicing, and the part resets with nothing else of the application
+  still running.
+
+  Which of the part's two watchdogs is open. The independent one is clocked by
+  the internal low-speed oscillator, so it survives a failure of the core clock
+  — which is the failure the [tick timing check](core.md#tick-timing-check)
+  cannot see — and cannot be stopped once started; against that, the oscillator
+  is specified to tens of percent, so its timeout is a band rather than a
+  figure. The window watchdog is clocked from the peripheral bus and so is
+  accurate, and has the feature that matches a time-triggered scheduler: a
+  refresh that arrives too early resets as surely as one that never arrives,
+  which corroborates in hardware the lower bound the tick check tests in
+  software. It also interrupts before it resets, which on a board whose only
+  output is a console is the difference between a last line that explains the
+  reset and a silent reboot. Against that it stops with the core clock, and on
+  the reset clock one count is 2.048 ms at its longest prescale, so its ceiling
+  of about 131 ms bounds the slot period it can watch.
+
+  Also open: whether this is the first example CI can only build, or carries a
+  host stand-in — an interval timer that exits with a known status — so that a
+  run can still check that servicing stopped when the fault latched; and
+  whether the console tells its story across the reset, which needs the reset
+  flags the clock control registers latch and a region the board's start-up
+  leaves alone, since it zeroes `.bss` and copies `.data`. An example that
+  resets must run clean on the next boot rather than reset for ever.
+
+  Either way the peripheral belongs behind the seam the
+  [trace example](../examples/trace/README.md) uses for its sink: a start and a
+  service function per target, with one application above them. Worth showing
+  deliberately, because no example does and the API only notes it: the
+  independent watchdog cannot be stopped, and nothing calls the callback once
+  `zule_run()` has returned, so an orderly stop looks exactly like a hang
+  unless the application says otherwise.
 
 ## Hooks and modules
 
@@ -74,10 +111,13 @@ fault, which an application reads back and a host decodes. What is left:
   stopped, which a fault event covers only for faults. It earns its keep once a
   run is watched to its end, which is streaming: a fault trace ends at the
   fault, and a run that stops any other way has stopped recording by then.
-- **Capturing from a transport**, so a trace streamed over a serial port arrives
-  without an application of its own to write it to a file. That is what keeps
-  the trace tools separate from the schedule tools, which every application
-  build runs: a serial dependency has no business on the build path.
+- **Capturing from a transport**, so a trace streamed over a serial port is
+  read as it arrives. A capture of that port already decodes, since a packet is
+  found wherever it sits and an application's printing around it is passed over,
+  which is enough for a trace exported once at the end of a run; a stream wants
+  following live. That is what keeps the trace tools separate from the schedule
+  tools, which every application build runs: a serial dependency has no
+  business on the build path.
 - **VCD output**, the waveform format that Verilog tools such as GTKWave read,
   as a second renderer beside the Chrome trace event JSON the tools already
   write. A waveform suits comparing a trace against a logic analyser or scope
