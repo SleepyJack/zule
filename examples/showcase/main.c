@@ -89,10 +89,12 @@ int main(void) {
     (void)fprintf(stderr, "Zule stopped: %u\n", (unsigned int)result);
     if (fault_seen) {
         const char *name = zule_task_name_get(last_fault.task_id);
-        (void)fprintf(stderr, "Task %u (%s): fault %u in window %zu at slot %u (cycle %u)\n",
-                      (unsigned int)last_fault.task_id, name != NULL ? name : "unnamed",
-                      (unsigned int)last_fault.reason, last_fault.window_index,
-                      (unsigned int)last_fault.slot, (unsigned int)last_fault.cycle_count);
+        /* Casts rather than %zu: a target's C library may be a small one, and
+         * newlib-nano's printf has no length modifiers. */
+        (void)fprintf(stderr, "Task %lu (%s): fault %lu in window %lu at slot %lu (cycle %lu)\n",
+                      (unsigned long)last_fault.task_id, name != NULL ? name : "unnamed",
+                      (unsigned long)last_fault.reason, (unsigned long)last_fault.window_index,
+                      (unsigned long)last_fault.slot, (unsigned long)last_fault.cycle_count);
 #if ZULE_CONFIG_TICK_CHECK
         (void)fprintf(stderr, "Detecting tick deviation: %ld counts\n",
                       (long)last_fault.tick_deviation_counts);
