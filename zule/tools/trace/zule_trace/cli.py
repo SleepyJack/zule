@@ -10,14 +10,14 @@ from . import packets, rendering, schedule, timeline
 def _decode(args: argparse.Namespace) -> int:
     """Read the packets a target exported and render what they say."""
     try:
-        data = Path(args.trace).read_bytes()
-        read = packets.read(data)
+        unwrapped = packets.unwrap(Path(args.trace).read_bytes())
+        read = packets.read(unwrapped.data)
         ran = schedule.load(Path(args.schedule))
     except (OSError, ValueError, KeyError) as error:
         print(f"{error}", file=sys.stderr)
         return 1
 
-    for problem in read.problems:
+    for problem in unwrapped.problems + read.problems:
         print(f"{args.trace}: {problem}", file=sys.stderr)
     if read.skipped != 0:
         print(
@@ -47,7 +47,7 @@ def _decode(args: argparse.Namespace) -> int:
         print("\n".join(rendering.lines(decoded)))
     # Packets that could not be read leave holes in what is shown, so a caller
     # that checks the status hears about them.
-    return 1 if read.problems else 0
+    return 1 if (unwrapped.problems or read.problems) else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -57,7 +57,11 @@ def main(argv: list[str] | None = None) -> int:
         "decode", help="decode a trace exported from a target against its schedule"
     )
     decode.add_argument("schedule", help="path to the JSON schedule the trace ran")
-    decode.add_argument("trace", help="path to the packets the application exported")
+    decode.add_argument(
+        "trace",
+        help="path to what the application exported: the packets, or a console log"
+        " holding them as marked base64 lines",
+    )
     decode.add_argument(
         "--format",
         choices=("lines", "perfetto"),

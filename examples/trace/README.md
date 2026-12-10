@@ -19,7 +19,7 @@ application records, exports, and the host decodes.
   than sleeping, which a board cannot do. After three operational cycles the
   mode manager arms an overrun, and the next `control` run takes 42 ms of its
   30 ms budget, so the window ends under it. That faults, which freezes the
-  trace, and `main()` reads the events and writes them as packets.
+  trace, and `main()` reads the events and exports them as packets.
 
 The overrun is this example's successful end: `zule_run()` returns
 `ZULE_RESULT_EXECUTION_OVERRUN` and the program exits 0 after about four tenths
@@ -55,7 +55,9 @@ leaves them off, as the defaults do, records 38 events for this run rather than
 [`capture/`](capture) holds a run of this example on `qemu-mps2-an385`, so the
 output can be read without building anything:
 
-- [`trace.ztrc`](capture/trace.ztrc): the packets the application wrote.
+- [`trace.log`](capture/trace.log): the console the run exported over, which
+  is what a target with one serial port gives: what the example printed, and
+  its packets as base64 on lines marked `ZTRC64:`.
 - [`trace.perfetto.json`](capture/trace.perfetto.json): the same run decoded,
   which [Perfetto](https://ui.perfetto.dev)'s UI opens. The `run` group holds
   the run's own events, and a span for each tick's processing; each schedule's
@@ -95,14 +97,14 @@ moves a cycle, which is most changes to the core. To record your own:
 
 ```sh
 cmake --preset posix && cmake --build --preset posix
-../../build/examples/trace/posix/zule_trace my-trace.ztrc
+../../build/examples/trace/posix/zule_trace > my-trace.log
 cd ../../zule/tools/trace
 python -m zule_trace decode ../../../examples/trace/config/schedule.json \
-    ../../../examples/trace/my-trace.ztrc --started-in startup
+    ../../../examples/trace/my-trace.log --started-in startup
 ```
 
-A target build takes no command line, so it writes `zule_trace.ztrc` in the
-directory QEMU runs in.
+The capture is the console, so a board is recorded the same way, by logging the
+serial port it prints to.
 
 The decoder needs `--started-in` only when a trace has no run start to say
 which schedule a run began in; this one has, so the option merely agrees with
@@ -113,13 +115,17 @@ and the disagreement reported.
 
 | Target | Build and run |
 | --- | --- |
-| `posix` | `cmake --preset posix`, `cmake --build --preset posix`, then `../../build/examples/trace/posix/zule_trace [file]`; it stops itself at the overrun. |
-| `qemu-mps2-an385` | `cmake --preset qemu-mps2-an385`, `cmake --build --preset qemu-mps2-an385`, then `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -icount shift=0,sleep=off -kernel ../../build/examples/trace/qemu-mps2-an385/zule_trace`; it writes `zule_trace.ztrc` where it is run, through semihosting, and ends QEMU with its exit status. |
+| `posix` | `cmake --preset posix`, `cmake --build --preset posix`, then `../../build/examples/trace/posix/zule_trace > my-trace.log`; it stops itself at the overrun. |
+| `qemu-mps2-an385` | `cmake --preset qemu-mps2-an385`, `cmake --build --preset qemu-mps2-an385`, then `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -icount shift=0,sleep=off -kernel ../../build/examples/trace/qemu-mps2-an385/zule_trace > my-trace.log`; its console reaches the host through semihosting, and it ends QEMU with its exit status. |
 
-The example needs nothing of a target but the timebase and a way to write its
-trace out: on `qemu-mps2-an385` the board support links rdimon, so `fopen()`
-reaches the host's filesystem over semihosting. A board with neither needs the
-transport capture that is [planned](../../doc/planning.md#trace-module).
+The example needs nothing of a target but the timebase and a console: it
+exports over the one it prints to, as base64 on marked lines, which is what a
+board with a single serial port and no filesystem can offer. The encoding
+survives a console that turns a newline into a carriage return and a newline,
+as a board's does and a packet's bytes would not, and leaves the log readable
+while a run is watched. The cost is a third more bytes than the packets, which
+matters when a trace is [streamed](../../doc/planning.md#trace-module) rather
+than exported once at the end of a run.
 
 The timings a target run reports are QEMU's. With `-icount shift=0` the guest
 executes an instruction per nanosecond, which is far faster than the 25 MHz

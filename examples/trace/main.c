@@ -1,4 +1,6 @@
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 
 #include "zule.h"
@@ -6,12 +8,19 @@
 #include "zule_tasks.h"
 #include "zule_trace.h"
 
-/* Capture a run in the trace module, and write it out for the host tools. The
- * run is made to be worth looking at: it starts in the startup schedule,
- * switches to the operational one, runs a few cycles of work, and then has the
- * control task overrun its budget, which faults and freezes the trace. The
- * trace therefore holds the whole run, from its first tick to the fault, and
- * the file this writes decodes into a timeline; see README.md. */
+/* Capture a run in the trace module, and export it for the host tools. The run
+ * is made to be worth looking at: it starts in the startup schedule, switches
+ * to the operational one, runs a few cycles of work, and then has the control
+ * task overrun its budget, which faults and freezes the trace. The trace
+ * therefore holds the whole run, from its first tick to the fault, and what
+ * this prints decodes into a timeline; see README.md.
+ *
+ * The export goes to the console, as base64 on marked lines, which is what a
+ * target with one serial port and nothing to write a file to can do: the
+ * encoding survives a console that turns a newline into a carriage return and
+ * a newline, which a packet's bytes would not, and leaves a terminal readable
+ * while the run is watched. A capture is then whatever the console was logged
+ * to, and the host tools take the lines back to packets. */
 
 /* Operational cycles to run before the control task overruns. The trace holds
  * the whole run, so this and ZULE_CONFIG_TRACE_EVENTS go together. */
@@ -27,12 +36,19 @@
 #define CONTROL_OVERRUN_WORK_US 42000U
 #define MODE_MANAGER_WORK_US 700U
 
-/* The default file the trace is written to, which argv[1] replaces. */
-#define DEFAULT_TRACE_PATH "zule_trace.ztrc"
-
 /* Events read from the trace at a time, and the packet that many fill. A real
  * application sizes these by what its transport sends at once. */
 #define BATCH_EVENTS 32U
+
+/* Bytes a packet of that many events takes, and the base64 that carries it:
+ * four digits for every three bytes, rounded up to a whole group. */
+#define PACKET_BYTES                                                                               \
+    (ZULE_TRACE_PACKET_HEADER_BYTES + (BATCH_EVENTS * ZULE_TRACE_PACKET_EVENT_BYTES))
+#define ENCODED_BYTES (((PACKET_BYTES + 2U) / 3U) * 4U)
+
+/* What marks a line the host tools decode, so that they can tell a packet from
+ * anything else the console carried. */
+#define TRACE_LINE_MARKER "ZTRC64:"
 
 /* How far through the run the example is. Tasks run one after another, so this
  * needs no locking. */
@@ -112,43 +128,60 @@ static void handle_fault(const zule_fault_info_t *fault) {
     fault_seen = true;
 }
 
-/* Write the trace as packets, reading it a batch at a time, which is how an
- * application with a transport of its own would send it. */
-static bool write_trace(const char *path) {
-    FILE *const file = fopen(path, "wb");
-    if (file == NULL) {
-        (void)fprintf(stderr, "cannot write %s\n", path);
-        return false;
+/* The base64 alphabet of RFC 4648, which the host tools decode with. */
+static const char base64_digits[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+                                    "0123456789+/";
+
+/* The six bits of a group of three bytes that one digit stands for. */
+static char digit_of(uint32_t group, uint32_t shift) {
+    return base64_digits[(size_t)((group >> shift) & 0x3FU)];
+}
+
+/* Encode count bytes into digits as base64, terminated, which takes
+ * ENCODED_BYTES + 1 of room for a packet. A group short of three bytes is
+ * padded, so a decoder reads back the bytes rather than a multiple of three. */
+static void encode_base64(char *digits, const uint8_t *bytes, size_t count) {
+    size_t read_at = 0U;
+    size_t write_at = 0U;
+    while (read_at < count) {
+        const size_t left = count - read_at;
+        const uint32_t first = bytes[read_at];
+        const uint32_t second = (left > 1U) ? bytes[read_at + 1U] : 0U;
+        const uint32_t third = (left > 2U) ? bytes[read_at + 2U] : 0U;
+        const uint32_t group = (first << 16U) | (second << 8U) | third;
+        digits[write_at] = digit_of(group, 18U);
+        digits[write_at + 1U] = digit_of(group, 12U);
+        digits[write_at + 2U] = (left > 1U) ? digit_of(group, 6U) : '=';
+        digits[write_at + 3U] = (left > 2U) ? digit_of(group, 0U) : '=';
+        read_at += 3U;
+        write_at += 4U;
     }
+    digits[write_at] = '\0';
+}
+
+/* Export the trace as packets, reading it a batch at a time, which is how an
+ * application with a transport of its own would send it. */
+static void export_trace(void) {
     zule_trace_event_t events[BATCH_EVENTS];
-    uint8_t packet[ZULE_TRACE_PACKET_HEADER_BYTES + (BATCH_EVENTS * ZULE_TRACE_PACKET_EVENT_BYTES)];
-    size_t written = 0U;
+    uint8_t packet[PACKET_BYTES];
+    char digits[ENCODED_BYTES + 1U];
+    size_t exported = 0U;
     for (size_t count = zule_trace_read(events, BATCH_EVENTS); count != 0U;
          count = zule_trace_read(events, BATCH_EVENTS)) {
         const size_t bytes = zule_trace_pack(packet, sizeof(packet), events, count);
-        if (fwrite(packet, 1U, bytes, file) != bytes) {
-            (void)fprintf(stderr, "cannot write %s\n", path);
-            (void)fclose(file);
-            return false;
-        }
-        written += count;
+        encode_base64(digits, packet, bytes);
+        printf("%s%s\n", TRACE_LINE_MARKER, digits);
+        exported += count;
     }
-    if (fclose(file) != 0) {
-        (void)fprintf(stderr, "cannot write %s\n", path);
-        return false;
-    }
-    printf("Zule trace: wrote %lu events to %s\n", (unsigned long)written, path);
-    return true;
+    printf("Zule trace: exported %lu events\n", (unsigned long)exported);
 }
 
-int main(int argc, char *argv[]) {
+int main(void) {
+    /* The example prints as it runs, and a host pipes that to a file or a
+     * checker, where a block-buffered stream would hold the printing until the
+     * run ended. Unbuffered output costs a target nothing it was not paying: a
+     * console sends a character at a time regardless. */
     (void)setvbuf(stdout, NULL, _IONBF, 0);
-    /* A target's C library may hand main() an empty argument rather than none:
-     * semihosting gives argv[0] whether or not a command line was passed. */
-    const char *path = DEFAULT_TRACE_PATH;
-    if ((argc > 1) && (argv[1] != NULL) && (argv[1][0] != '\0')) {
-        path = argv[1];
-    }
     counts_per_us = zule_timebase_hz() / 1000000U;
     if (counts_per_us == 0U) {
         (void)fputs("the timebase is slower than 1 MHz, so the work would not be timed\n", stderr);
@@ -184,9 +217,11 @@ int main(int argc, char *argv[]) {
          * tail of the run rather than all of it. */
         puts("Zule trace: the trace filled, so it starts where the overwriting did");
     }
-    if (!fault_seen || !write_trace(path)) {
+    if (!fault_seen) {
+        (void)fputs("the fault handler never ran, so the trace is not the run's\n", stderr);
         return 1;
     }
+    export_trace();
     /* The overrun is this example's successful end. */
     return 0;
 }

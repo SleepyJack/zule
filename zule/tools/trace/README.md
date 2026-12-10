@@ -14,14 +14,18 @@ all it needs.
 Run from this directory:
 
 ```sh
-python -m zule_trace decode <schedule.json> <trace.ztrc>
-python -m zule_trace decode <schedule.json> <trace.ztrc> --format perfetto > trace.json
+python -m zule_trace decode <schedule.json> <trace>
+python -m zule_trace decode <schedule.json> <trace> --format perfetto > trace.json
 ```
 
 The schedule is the one the trace ran, which gives the task and schedule names
-and the windows that the IDs in a trace stand for. The trace is the packets the
+and the windows that the IDs in a trace stand for. The trace is what the
 application exported, as written by
-[`zule_trace_pack()`](../../modules/api/zule_trace.h).
+[`zule_trace_pack()`](../../modules/api/zule_trace.h): either those packet
+bytes, or a log of a console the application exported over, holding them as
+base64 on lines marked `ZTRC64:`. Which one it is costs nothing to say — a
+capture holding no marked line is read as bytes — so a target that writes a
+file and one that has only a serial port decode the same way.
 
 The CLI returns 0 when every packet read soundly, 1 when any did not or the
 files could not be read, and 2 for command usage errors. What could not be read
