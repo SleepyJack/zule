@@ -50,42 +50,87 @@ tools and configurations.
 - Consider an example for measuring and checking timing on a target, such as
   setting budgets and the tick timing tolerance from the modules' measurements.
 - **A watchdog example on the NUCLEO**, exercising
-  [`zule_user_watchdog()`](application.md#watchdog) against a real peripheral.
-  The core side is done; what an example adds is the peripheral, and a console
-  that reads across the reset: a task overruns, the fault latches, the callback
-  stops servicing, and the part resets with nothing else of the application
-  still running.
+  [`zule_user_watchdog()`](application.md#watchdog) against real peripherals: a
+  task overruns, the fault latches, the callback stops servicing, and the part
+  resets with nothing else of the application still running. The core side is
+  done; what an example adds is the peripherals, the mode they are started in,
+  and a console that reads across the reset.
 
-  Which of the part's two watchdogs is open. The independent one is clocked by
-  the internal low-speed oscillator, so it survives a failure of the core clock
-  — which is the failure the [tick timing check](core.md#tick-timing-check)
-  cannot see — and cannot be stopped once started; against that, the oscillator
-  is specified to tens of percent, so its timeout is a band rather than a
-  figure. The window watchdog is clocked from the peripheral bus and so is
-  accurate, and has the feature that matches a time-triggered scheduler: a
-  refresh that arrives too early resets as surely as one that never arrives,
-  which corroborates in hardware the lower bound the tick check tests in
-  software. It also interrupts before it resets, which on a board whose only
-  output is a console is the difference between a last line that explains the
-  reset and a silent reboot. Against that it stops with the core clock, and on
-  the reset clock one count is 2.048 ms at its longest prescale, so its ceiling
-  of about 131 ms bounds the slot period it can watch.
+  **Both of the part's watchdogs and the
+  [tick check](core.md#tick-timing-check), each its own build setting.** They
+  are not alternatives. The independent watchdog is clocked by the internal
+  low-speed oscillator, so it survives a failure of the core clock and cannot
+  be stopped once started, but that oscillator is specified to tens of
+  percent, so its timeout is a band rather than a figure. The window watchdog
+  is clocked from the peripheral bus and so is accurate, bounds earliness as
+  well as lateness, and interrupts before it resets, which on a board whose
+  only output is a console is the difference between a last line that explains
+  the reset and a silent reboot; against that it stops with the core clock,
+  and its ceiling of about 131 ms on the reset clock bounds the slot period it
+  can watch. On this board each mechanism catches a disturbance the others
+  cannot, because the Cortex-M port's timebase is SysTick itself, so a check
+  derived from it cannot see its own clock change:
 
-  Also open: whether this is the first example CI can only build, or carries a
-  host stand-in — an interval timer that exits with a known status — so that a
-  run can still check that servicing stopped when the fault latched; and
-  whether the console tells its story across the reset, which needs the reset
-  flags the clock control registers latch and a region the board's start-up
-  leaves alone, since it zeroes `.bss` and copies `.data`. An example that
-  resets must run clean on the next boot rather than reset for ever.
+  | Disturbance | Tick check | Window watchdog | Independent watchdog |
+  | --- | --- | --- | --- |
+  | A higher-priority interrupt that spins | A late tick | A reset past its timeout | A reset past its timeout |
+  | A tick delivered early, by pending SysTick | An early tick | A window violation | Blind: it bounds only lateness |
+  | A slower core clock, from the bus prescaler | Blind: tick and timebase scale together | Blind: its own clock scales with them | A reset |
+  | A task that overruns its budget | Not its business | A reset once servicing stops | A reset once servicing stops |
 
-  Either way the peripheral belongs behind the seam the
+  What the outcomes are worth differs in kind, which is the point such an
+  example makes: the check detects and reports, raising
+  `ZULE_RESULT_TICK_TIMING` and stopping dispatch while the ticks continue, and
+  a watchdog recovers. The
+  callback declining to service is what joins the two. With all three off the
+  failure simply persists, which is a baseline worth seeing once. CI would build
+  a few named configurations that each say something, as
+  [`config_all_on`](../zule/tests/static) does for the core, rather than all
+  eight combinations.
+
+  **The disturbances injected deliberately**, which is what makes that table a
+  demonstration rather than a claim. Pending SysTick is a single register write.
+  Slowing the bus prescaler scales the console's baud rate along with everything
+  else, so the log turns to noise exactly when it would be read — better to let
+  it, since the reset and the next boot's first line are the result. The user
+  button can drive a demonstration, but an example that waits for a press cannot
+  run unattended, so the sequence would be automatic with the button as an
+  alternative trigger.
+
+  **Started and tightened by a schedule switch**, which gives mode switching a
+  purpose beyond the illustration the [modes
+  example](../examples/modes/README.md) gives it. The independent watchdog's
+  prescaler and reload are writable while it runs, so a startup schedule can
+  hold a loose timeout through an uneven bring-up and the switch to operational
+  can tighten it to a few slots, once the timing it guards applies. The window
+  watchdog has no choice in the matter: it cannot be disabled once enabled and
+  its ceiling is shorter than a bring-up, so the switch is the only place it can
+  start. Two things for the example's text rather than its code: a watchdog
+  started after initialization does not protect initialization, whose real
+  answer is the option byte that enables one from reset, which an example people
+  flash and want to recover should not set; and the tick tolerance is a build
+  setting, so it cannot tighten per mode as a watchdog can.
+
+  **Where the line falls.** Proving the mechanisms differ is verification rather
+  than illustration, so the table may belong with the program of its own above,
+  leaving the example the clean story: the startup mode, the watchdog tightened
+  at the switch, a deliberate overrun, the reset, and a boot that explains
+  itself.
+
+  Still open: that split; whether this is the first example CI can only build,
+  or carries a host stand-in — an interval timer that exits with a known status
+  — so that a run can still check that servicing stopped when the fault latched;
+  and whether the console tells its story across the reset, which needs the
+  reset flags the clock control registers latch and a region the board's
+  start-up leaves alone, since it zeroes `.bss` and copies `.data`. An example
+  that resets must run clean on the next boot rather than reset for ever.
+
+  Either way the peripherals belong behind the seam the
   [trace example](../examples/trace/README.md) uses for its sink: a start and a
   service function per target, with one application above them. Worth showing
-  deliberately, because no example does and the API only notes it: the
-  independent watchdog cannot be stopped, and nothing calls the callback once
-  `zule_run()` has returned, so an orderly stop looks exactly like a hang
-  unless the application says otherwise.
+  deliberately, because no example does and the API only notes it: nothing calls
+  the callback once `zule_run()` has returned, so an orderly stop looks exactly
+  like a hang unless the application says otherwise.
 
 ## Hooks and modules
 
