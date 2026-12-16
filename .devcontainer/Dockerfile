@@ -9,9 +9,15 @@ FROM ubuntu:24.04
 
 ARG DEBIAN_FRONTEND=noninteractive
 
-# Pinned: the host compiler, the Arm GNU toolchain and its C library, newlib, Cppcheck,
-# QEMU, and Python. Supporting
-# packages, such as certificates and git, follow the release's updates.
+# Pinned: the host compiler, the Arm GNU toolchain and its C library, newlib,
+# Cppcheck, QEMU, and Python. Supporting packages, such as certificates and git,
+# follow the release's updates.
+#
+# QEMU is pinned to its upstream version and not to Ubuntu's revision of it. The
+# archive carries one revision of a package at a time and withdraws the last, so
+# an exact revision stops the image building within weeks of a security update,
+# as 0ubuntu1.18 did. What a run here depends on is the emulation, which a
+# revision of the same upstream version does not change.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         gcc=4:13.2.0-7ubuntu1 \
@@ -21,7 +27,7 @@ RUN apt-get update \
         binutils-arm-none-eabi=2.42-1ubuntu1+23 \
         libnewlib-arm-none-eabi=4.4.0.20231231-2 \
         cppcheck=2.13.0-2ubuntu3 \
-        qemu-system-arm=1:8.2.2+ds-0ubuntu1.18 \
+        qemu-system-arm=1:8.2.2+ds-* \
         python3=3.12.3-0ubuntu2.1 \
         python3-venv=3.12.3-0ubuntu2.1 \
         ca-certificates \
