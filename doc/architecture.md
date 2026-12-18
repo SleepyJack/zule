@@ -2,7 +2,7 @@
 
 Zule is a static, time-triggered scheduler. Tasks execute within predefined bounded time windows in a repeating schedule cycle.
 
-An application supplies a schedule and task implementations. The core manages the scheduling of tasks. A port supplies target-specific implementations for core functions (e.g. timing).
+An application supplies a schedule and task implementations. The core manages the scheduling of tasks. A port supplies target-specific implementations for core functions (e.g. timing). Modules optionally provide extended functionality by observing the core via its event driven hook interface.
 
 Each component below has its own document, linked from its section.
 
@@ -41,11 +41,11 @@ See [core](core.md) for task execution and timing details.
 
 ### Modules
 
-Optional consumers of the core's hook events, shipped with Zule and each enabled by a core setting. Modules observe the schedule, for example to collect task timing statistics, and cannot change scheduling. Modules that keep data for each task use storage that the generated schedule defines. The application reads their results through each module's API.
+Optional consumers of the core's hook events, shipped with Zule and each enabled by a core setting. Modules observe the core's execution of the schedule, for example to collect task timing statistics. Modules define their own APIs towards the application so that the application can consume the results of module processing.
 
 See [modules](modules.md).
 
-### Port
+### Ports
 
 Target-specific implementations of services to support the scheduler: the periodic tick, an optional sub-slot timebase, and data synchronisation. The port reads its settings from the configuration and implements the optional features the configuration enables, or fails compilation if it cannot.
 
