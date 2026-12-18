@@ -8,7 +8,7 @@ decisions or a committed order of delivery.
 Zule's main product is the Zule library cross-compiled for embedded ports, so
 verification centres on the target compiler and on static analysis rather than
 host-specific tools. The sections below depend on each other: the development
-environment provides the tools, the [static checks](../TESTING.md#static-checks)
+environment provides the tools, the [component checks](../TESTING.md#component-checks)
 and tests on targets are the main checks, and CI runs everything with the same
 tools and configurations.
 
@@ -226,7 +226,7 @@ save a subtraction, so there is none, and the items below are what is left.
 
 The [Cortex-M port](../zule/ports/cortex_m/README.md) provides critical
 sections, the tick, idle, and the timebase, with
-[target tests](../TESTING.md#target-tests) in QEMU. Remaining steps:
+[target tests](../TESTING.md#a-port) in QEMU. Remaining steps:
 
 - Verify on hardware what QEMU cannot show, on a NUCLEO-F411RE (Cortex-M4):
   tick timing and interrupt latency, `WFI` waking while masked, and the
