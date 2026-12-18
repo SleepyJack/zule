@@ -40,6 +40,23 @@ library itself links is therefore beside the point, and this project selects
 the **stub port**, the do-nothing one that exists so the library links
 anywhere, as the target build does.
 
+A test program is one `main()` whose checks are plain `assert`, so a test
+passes by exiting zero and fails by aborting; a hang is caught by each test's
+timeout. Where a program's checks fall into distinct behaviours, it names them
+as **cases** and its entry in `tests.cmake` lists them, as
+`zule/core/tests/zule_tick_check_test.c` does. The host build then registers
+each case as `<test>.<case>`, so one runs on its own and a failure names the
+behaviour rather than a line, and each runs in a process no other case has
+touched:
+
+```sh
+ctest --preset tests -R zule_tick_check.late_tick
+```
+
+Nothing passes a case name to a program in an emulator, so a target build runs
+every case of a program as one test. See
+[`zule/tests/unit/zule_test_cases.h`](zule/tests/unit/zule_test_cases.h).
+
 The `sanitize` preset builds and runs the unit tests under
 UndefinedBehaviorSanitizer and AddressSanitizer, in `build/unit-host-sanitize/`. Any
 undefined behaviour or invalid memory access they detect fails the test:
