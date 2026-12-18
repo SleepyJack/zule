@@ -17,22 +17,36 @@ function(zule_add_test_config name)
     # unit tests are the only thing that uses it. The path is taken from this
     # file's own directory, which is where the function is defined, whoever
     # calls it.
-    set(port_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../port")
+    set(unit_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/..")
+    set(port_dir "${unit_dir}/port")
     add_library(${name} STATIC ${ZULE_SOURCES} "${port_dir}/zule_port.c")
-    target_include_directories(${name} PUBLIC "${port_dir}")
+    target_include_directories(${name} PUBLIC "${port_dir}" "${unit_dir}")
     target_compile_definitions(${name} PUBLIC ${ARGN})
     target_link_libraries(${name} PUBLIC zule_port_api zule_internal PRIVATE zule_warnings)
 endfunction()
 
-# zule_add_test(<name> <source> <config>)
+# zule_add_test(<name> <source> <config> [CASES <case>...])
 #
 # Add the test <name>, run by the executable <name>_tests built from <source> and
 # linked to a test configuration from zule_add_test_config(). <source> is
 # relative to ZULE_TEST_SOURCE_DIR, which each list of tests sets to its own
 # directory.
+#
+# CASES names the test cases the program defines, which it selects by name on
+# its command line; see ../zule_test_cases.h. Each becomes a test of its own,
+# <name>.<case>, so a failure names the behaviour and runs in a process that no
+# other case has touched. A program without cases is one test, as before.
 function(zule_add_test name source config)
+    cmake_parse_arguments(PARSE_ARGV 3 arg "" "" "CASES")
     add_executable(${name}_tests "${ZULE_TEST_SOURCE_DIR}/${source}")
     target_link_libraries(${name}_tests PRIVATE ${config} zule_warnings)
-    add_test(NAME ${name} COMMAND ${name}_tests)
-    set_tests_properties(${name} PROPERTIES TIMEOUT 10)
+    if(arg_CASES)
+        foreach(case IN LISTS arg_CASES)
+            add_test(NAME ${name}.${case} COMMAND ${name}_tests ${case})
+            set_tests_properties(${name}.${case} PROPERTIES TIMEOUT 10)
+        endforeach()
+    else()
+        add_test(NAME ${name} COMMAND ${name}_tests)
+        set_tests_properties(${name} PROPERTIES TIMEOUT 10)
+    endif()
 endfunction()

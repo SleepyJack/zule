@@ -50,4 +50,6 @@ zule_add_test_config(zule_test_config_tick_check
     ZULE_CONFIG_TICK_CHECK=1
     ZULE_CONFIG_TICK_TOLERANCE_US=10
     ZULE_CONFIG_USER_HOOK_TICK_START=1)
-zule_add_test(zule_tick_check zule_tick_check_test.c zule_test_config_tick_check)
+zule_add_test(zule_tick_check zule_tick_check_test.c zule_test_config_tick_check
+    CASES deviation_signed init_limits within_tolerance late_tick early_tick slow_drift lost_tick
+          timebase_wrap other_fault_deviation fault_before_release)
