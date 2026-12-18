@@ -28,5 +28,6 @@ program exits 0 after about a third of a second.
 | --- | --- |
 | `posix` | `cmake --preset posix`, `cmake --build --preset posix`, then `../../build/examples/modes/posix/zule_modes`; it stops itself. |
 | `qemu-mps2-an385` | `cmake --preset qemu-mps2-an385`, `cmake --build --preset qemu-mps2-an385`, then `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -kernel ../../build/examples/modes/qemu-mps2-an385/zule_modes`; it stops itself, ending QEMU with its exit status. |
+| `nucleo-f411re` | `cmake --preset nucleo-f411re`, `cmake --build --preset nucleo-f411re`, then copy `../../build/examples/modes/nucleo-f411re/zule_modes.bin` onto the board. Its output appears on the board's virtual serial port, at 115200 baud; see the [board support](../common/targets/nucleo-f411re/README.md). The board then sits idle, there being no host to exit to: the last line is how it reports a clean stop. |
 
 See [examples](../README.md#targets) for how targets work.
