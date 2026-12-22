@@ -5,3 +5,6 @@ __pycache__/
 
 # CMake build output
 /build/
+
+# IDE
+.vscode/
