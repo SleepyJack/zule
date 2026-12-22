@@ -19,10 +19,13 @@ Each example has a CMake preset for each of its targets, named after the target,
 and builds to `build/examples/<example>/<target>/`:
 
 ```sh
-cd examples/<example>
-cmake --preset <target>
-cmake --build --preset <target>
+python tools/build.py --preset <target> examples/<example>
 ```
+
+Each example is an ordinary CMake project, and
+[`tools/build.py`](../tools/build.py) runs `cmake --preset <target>` and
+`cmake --build --preset <target>` in it, which is what to select in an editor
+or a debugger instead.
 
 The example keeps its own build settings, `zule_user_config.h`, and the target
 keeps the port settings, `zule_user_port_config.h`, as each belongs to a

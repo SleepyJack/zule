@@ -26,7 +26,7 @@ program exits 0 after about a third of a second.
 
 | Target | Build and run |
 | --- | --- |
-| `posix` | `cmake --preset posix`, `cmake --build --preset posix`, then `../../build/examples/modes/posix/zule_modes`; it stops itself. |
-| `qemu-mps2-an385` | `cmake --preset qemu-mps2-an385`, `cmake --build --preset qemu-mps2-an385`, then `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -kernel ../../build/examples/modes/qemu-mps2-an385/zule_modes`; it stops itself, ending QEMU with its exit status. |
+| `posix` | `python tools/build.py --preset posix examples/modes`, then `build/examples/modes/posix/zule_modes`; it stops itself. |
+| `qemu-mps2-an385` | `python tools/build.py --preset qemu-mps2-an385 examples/modes`, then `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -kernel build/examples/modes/qemu-mps2-an385/zule_modes`; it stops itself, ending QEMU with its exit status. |
 
 See [examples](../README.md#targets) for how targets work.
