@@ -62,7 +62,7 @@ The ST-LINK appears as a USB mass storage device, so the simplest way to
 program the board is to copy the `.bin` onto it:
 
 ```sh
-cp ../../build/examples/minimal/nucleo-f411re/zule_minimal.bin /media/$USER/NOD_F411RE/
+cp build/examples/minimal/nucleo-f411re/zule_minimal.bin /media/$USER/NOD_F411RE/
 ```
 
 The board reprograms itself and starts running. [OpenOCD](https://openocd.org),
