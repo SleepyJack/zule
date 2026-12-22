@@ -270,10 +270,8 @@ Each [example](examples/README.md) has a preset for each target it supports.
 Building one also regenerates its schedule:
 
 ```sh
-cd examples/showcase
-cmake --preset posix
-cmake --build --preset posix
-../../build/examples/showcase/posix/zule_showcase
+python tools/build.py --preset posix examples/showcase
+build/examples/showcase/posix/zule_showcase
 ```
 
 [`tools/check_examples.py`](tools/check_examples.py) builds an example, runs it,
