@@ -11,7 +11,7 @@ It provides building blocks and knows nothing about the examples:
 - [`board.c`](board.c): start-up, which initialises memory and runs `main()`.
 - [`nucleo-f411re.ld`](nucleo-f411re.ld): the linker script, placing code in
   flash at `0x08000000` and data, heap and stack in SRAM.
-- [`uart.c`](uart.c): the console, USART2, and the C library's `_write()`, so
+- [`uart.c`](uart.c): the console, USART2, and the C library's calls on it, so
   `printf()` and friends reach it.
 - [`board.cmake`](board.cmake): `example_nucleo_f411re_board()` adds all of the
   above to an example's executable, links newlib-nano with stub system calls,
@@ -47,6 +47,14 @@ on it.
 Output and errors share the one console, since the board has one. Semihosting
 is not used: it answers only with a debugger attached, where this works from a
 USB cable alone.
+
+The C library reaches the console through `_write()`, and `uart.c` answers its
+other calls on a stream rather than leaving them to the stub library, whose
+answers always fail and say so at link time. Two of them decide how output is
+buffered: told that the console is a character device, the library line-buffers
+it, where a failed answer would have it buffer output as a file's and hold what
+an application prints until a buffer fills. An example that wants no buffering
+at all asks for that itself, as the ones that print do.
 
 ## Programming the board
 

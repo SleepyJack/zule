@@ -8,6 +8,7 @@
  * dependency on a device pack would reach every build of the examples. */
 #include <stdint.h>
 #include <stddef.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 
 /* Reset and clock control: the clocks for port A and USART2. */
@@ -79,4 +80,54 @@ ssize_t _write(int file, const char *data, size_t length) {
         board_console_put(data[index]);
     }
     return (ssize_t)length;
+}
+
+/* The C library's other questions about a stream, which it asks of the console
+ * because that is the only one here. Left to nosys they are answered by stubs
+ * that always fail, each warning at link time that it does; answering them
+ * instead says what is true of this board.
+ *
+ * _isatty() and _fstat() are the two that matter: the library asks them when it
+ * first buffers a stream, and a failure leaves it buffering output as a file's,
+ * which holds what an application prints until a buffer fills rather than
+ * sending it as it goes. The console is a character device, which is what these
+ * say, so the library line-buffers it; an example that wants no buffering at
+ * all, as the ones that print do, still asks for that itself.
+ *
+ * The rest cannot be answered: the console is write-only, so a read is at its
+ * end at once, and it is never closed or seeked. */
+int _isatty(int file);
+int _fstat(int file, struct stat *status);
+int _close(int file);
+off_t _lseek(int file, off_t offset, int whence);
+ssize_t _read(int file, char *data, size_t length);
+
+int _isatty(int file) {
+    (void)file;
+    return 1;
+}
+
+int _fstat(int file, struct stat *status) {
+    (void)file;
+    status->st_mode = (mode_t)S_IFCHR;
+    return 0;
+}
+
+int _close(int file) {
+    (void)file;
+    return -1;
+}
+
+off_t _lseek(int file, off_t offset, int whence) {
+    (void)file;
+    (void)offset;
+    (void)whence;
+    return 0;
+}
+
+ssize_t _read(int file, char *data, size_t length) {
+    (void)file;
+    (void)data;
+    (void)length;
+    return 0;
 }
