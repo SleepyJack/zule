@@ -32,24 +32,22 @@ and the Arm GNU toolchain, from your system;
 
 ## Building and testing
 
-Build Zule with the POSIX port and run its tests:
+[`tools/build.py`](tools/build.py) configures, builds, and tests a project,
+which is how every check here is run and what CI invokes, so a check runs the
+same way locally as it does there. Build Zule with the test port and run its
+tests:
 
 ```sh
-cd zule/tests/unit/host
-cmake --preset tests
-cmake --build --preset tests
-ctest --preset tests
+python tools/build.py zule/tests/unit/host
 ```
 
-[TESTING.md](TESTING.md) describes every kind of test and check, how to run
-each, and what CI runs. The checks that need more than one command are scripts
-in [`tools/`](tools), so CI invokes them rather than defining them, and they run
-the same way locally:
+[TESTING.md](TESTING.md) describes every kind of test and check, what each
+covers, and what CI runs. The others follow the same pattern:
 
 ```sh
-python tools/build_presets.py zule/tests/static   # build and analyse every static preset
-python tools/check_examples.py --target posix     # build, run, and check the examples
-python tools/check_trace.py                       # run the trace example and decode its trace
+python tools/build.py zule/tests/static        # build and analyse every static preset
+python tools/check_examples.py --target posix  # build, run, and check the examples
+python tools/check_trace.py                    # run the trace example and decode its trace
 ```
 
 To add a source file to the core or a module, list it in

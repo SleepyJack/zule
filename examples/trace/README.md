@@ -97,11 +97,11 @@ of comparing against them — a comparison would fail for every change that
 moves a cycle, which is most changes to the core. To record your own:
 
 ```sh
-cmake --preset posix && cmake --build --preset posix
-../../build/examples/trace/posix/zule_trace > my-trace.ztrc
-cd ../../zule/tools/trace
-python -m zule_trace decode ../../../examples/trace/config/schedule.json \
-    ../../../examples/trace/my-trace.ztrc --started-in startup
+python tools/build.py --preset posix examples/trace
+build/examples/trace/posix/zule_trace > my-trace.ztrc
+cd zule/tools/trace && python -m zule_trace decode \
+    ../../../examples/trace/config/schedule.json ../../../my-trace.ztrc \
+    --started-in startup
 ```
 
 The capture is the console, so a board is recorded the same way, by logging the
@@ -117,8 +117,8 @@ and the disagreement reported.
 
 | Target | Build and run |
 | --- | --- |
-| `posix` | `cmake --preset posix`, `cmake --build --preset posix`, then `../../build/examples/trace/posix/zule_trace > my-trace.ztrc`; it stops itself at the overrun. |
-| `qemu-mps2-an385` | `cmake --preset qemu-mps2-an385`, `cmake --build --preset qemu-mps2-an385`, then `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -icount shift=0,sleep=off -kernel ../../build/examples/trace/qemu-mps2-an385/zule_trace > my-trace.ztrc`; its console reaches the host through semihosting, and it ends QEMU with its exit status. |
+| `posix` | `python tools/build.py --preset posix examples/trace`, then `build/examples/trace/posix/zule_trace > my-trace.ztrc`; it stops itself at the overrun. |
+| `qemu-mps2-an385` | `python tools/build.py --preset qemu-mps2-an385 examples/trace`, then `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -icount shift=0,sleep=off -kernel build/examples/trace/qemu-mps2-an385/zule_trace > my-trace.ztrc`; its console reaches the host through semihosting, and it ends QEMU with its exit status. |
 
 The example needs nothing of a target but the timebase and somewhere to put
 bytes. Where that is belongs to the target, so each one implements

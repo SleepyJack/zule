@@ -30,10 +30,8 @@ With the development environment from [Getting started](../../README.md#getting-
 active, on the `posix` target:
 
 ```sh
-cd examples/showcase
-cmake --preset posix
-cmake --build --preset posix
-../../build/examples/showcase/posix/zule_showcase
+python tools/build.py --preset posix examples/showcase
+build/examples/showcase/posix/zule_showcase
 ```
 
 The cycle repeats until a fault or port error, when the showcase prints the
@@ -43,4 +41,4 @@ to stop it.
 | Target | Output |
 | --- | --- |
 | `posix` | Standard output. |
-| `qemu-mps2-an385` | QEMU's standard output, through semihosting. Build with `cmake --preset qemu-mps2-an385` and `cmake --build --preset qemu-mps2-an385`, then run `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -kernel ../../build/examples/showcase/qemu-mps2-an385/zule_showcase`; stop it with Ctrl-A, then X. Its port settings give the board's 25 MHz clock. |
+| `qemu-mps2-an385` | QEMU's standard output, through semihosting. Build with `python tools/build.py --preset qemu-mps2-an385 examples/showcase`, then run `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -kernel build/examples/showcase/qemu-mps2-an385/zule_showcase`; stop it with Ctrl-A, then X. Its port settings give the board's 25 MHz clock. |

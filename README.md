@@ -72,15 +72,13 @@ The [showcase example](examples/showcase/README.md) tours Zule's features. Build
 it for the host, the `posix` target:
 
 ```sh
-cd examples/showcase
-cmake --preset posix
-cmake --build --preset posix
+python tools/build.py --preset posix examples/showcase
 ```
 
 ### Run the showcase
 
 ```sh
-../../build/examples/showcase/posix/zule_showcase
+build/examples/showcase/posix/zule_showcase
 ```
 
 Each task prints its name when it runs, and the cycle repeats every 500 ms.
