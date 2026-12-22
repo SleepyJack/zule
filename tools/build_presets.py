@@ -1,10 +1,13 @@
-"""Configure, build, and test every CMake preset of a project, from its presets file.
+"""Configure, build, and test CMake presets of a project, from its presets file.
 
 Each project's CMakePresets.json already lists what there is to build, so this
 reads it rather than repeating the names: a preset added there is built wherever
 this runs, including in CI. Presets marked hidden are the building blocks of the
-others and are skipped, and a preset is tested when the file gives it a test
-preset of the same name.
+others and are skipped, and a preset is tested when a test preset names it.
+
+With --preset it builds the one preset, which is the way to work on a single
+project; with none it builds every preset each project offers, which is the way
+CI uses it.
 """
 
 import argparse
@@ -14,14 +17,29 @@ from pathlib import Path
 
 
 def presets(directory: Path) -> tuple[list[str], set[str]]:
-    """Return a project's buildable preset names, and which of them have tests."""
+    """Return a project's buildable preset names, and which of them have tests.
+
+    A test preset says which configure preset it tests, and that is what pairs
+    the two, rather than their sharing a name: a test preset named otherwise
+    would be passed over, and the preset would report a pass having run no
+    tests. One that leaves the name to a preset it inherits is refused, since
+    following that means reading CMake's inheritance, where stating it is a
+    line.
+    """
     document = json.loads((directory / "CMakePresets.json").read_text(encoding="utf-8"))
     configure = [
         preset["name"]
         for preset in document.get("configurePresets", [])
         if not preset.get("hidden", False)
     ]
-    return configure, {preset["name"] for preset in document.get("testPresets", [])}
+    tested = set()
+    for preset in document.get("testPresets", []):
+        if preset.get("hidden", False):
+            continue
+        if "configurePreset" not in preset:
+            raise ValueError(f"{directory}: test preset {preset['name']} names no configure preset")
+        tested.add(preset["configurePreset"])
+    return configure, tested
 
 
 def run(command: list[str], directory: Path) -> bool:
@@ -30,9 +48,26 @@ def run(command: list[str], directory: Path) -> bool:
     return subprocess.run(command, cwd=directory, check=False).returncode == 0
 
 
-def check_preset(directory: Path, preset: str, test: bool) -> bool:
-    """Configure and build one preset, then test it when it has tests to run."""
-    steps = [["cmake", "--preset", preset], ["cmake", "--build", "--preset", preset]]
+def build(directory: Path, preset: str, *, clean: bool, fresh: bool, test: bool) -> bool:
+    """Configure and build one preset, then test it when it has tests to run.
+
+    The two ways to start over are not the same thing, and neither is the other
+    by halves: configuring fresh discards the configuration and keeps what was
+    built, where the clean target discards what was built and keeps the
+    configuration. Both together is a build from nothing without this having to
+    find the build directory, which would mean resolving the inherited presets
+    and the macros that name it.
+
+    Cleaning comes after configuring because the clean target is the
+    generator's, and a build directory holds no rules until it is configured.
+    """
+    configure = ["cmake", "--preset", preset]
+    if fresh:
+        configure.append("--fresh")
+    steps = [configure]
+    if clean:
+        steps.append(["cmake", "--build", "--preset", preset, "--target", "clean"])
+    steps.append(["cmake", "--build", "--preset", preset])
     if test:
         steps.append(["ctest", "--preset", preset])
     return all(run(command, directory) for command in steps)
@@ -48,6 +83,16 @@ def main() -> int:
     )
     parser.add_argument("--no-test", action="store_true", help="configure and build only")
     parser.add_argument(
+        "--clean",
+        action="store_true",
+        help="build the clean target first: discards what was built, keeps the configuration",
+    )
+    parser.add_argument(
+        "--fresh",
+        action="store_true",
+        help="configure from scratch: discards the configuration, keeps what was built",
+    )
+    parser.add_argument(
         "--keep-going", action="store_true", help="try every preset, rather than stopping at a failure"
     )
     parser.add_argument("--list", action="store_true", help="list what would be built, and stop")
@@ -57,7 +102,10 @@ def main() -> int:
     for directory in args.directories:
         if not (directory / "CMakePresets.json").is_file():
             parser.error(f"no CMakePresets.json in {directory}")
-        names, testable = presets(directory)
+        try:
+            names, testable = presets(directory)
+        except ValueError as error:
+            parser.error(str(error))
         wanted = [name for name in names if not args.preset or name in args.preset]
         missing = sorted(set(args.preset) - set(names)) if args.preset else []
         if missing and len(args.directories) == 1:
@@ -67,7 +115,9 @@ def main() -> int:
             if args.list:
                 print(f"{directory}: {preset}{' with tests' if tested else ''}")
                 continue
-            passed = check_preset(directory, preset, tested)
+            passed = build(
+                directory, preset, clean=args.clean, fresh=args.fresh, test=tested
+            )
             results.append((f"{directory}: {preset}", passed))
             if not passed and not args.keep_going:
                 break
