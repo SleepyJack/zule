@@ -15,15 +15,40 @@ development image. Builds use
 each project defines its own, in its `CMakePresets.json`, and builds to
 `build/` in the repository root.
 
-## Host tests
+## Running a check
 
-### Unit tests
+[`tools/build.py`](tools/build.py) runs one, and is what CI invokes, so a check
+runs the same way locally as it does there. Give it a project, and a preset
+when you want one of several:
+
+```sh
+python tools/build.py zule/tests/unit/host                    # every preset it offers
+python tools/build.py --preset sanitize zule/tests/unit/host  # one of them
+python tools/build.py --list zule/tests/static                # what it would build
+python tools/build.py --clean zule/tests/static               # rebuild what was built
+```
+
+It reads the project's presets file, skips the presets marked hidden, which are
+the bases the others inherit, and for each one runs what you would run by hand:
 
 ```sh
 cd zule/tests/unit/host
 cmake --preset tests
 cmake --build --preset tests
 ctest --preset tests
+```
+
+Nothing is hidden by that, so a preset works in an editor or a debugger the
+same way; `--clean` and `--fresh` are there because the two ways to start over
+differ, the first discarding what was built and the second the configuration.
+The sections below name the project each check lives in.
+
+## Host tests
+
+### Unit tests
+
+```sh
+python tools/build.py zule/tests/unit/host
 ```
 
 [`zule/tests/unit/host/`](zule/tests/unit/host) is a project of its own, like the target
@@ -45,10 +70,7 @@ UndefinedBehaviorSanitizer and AddressSanitizer, in `build/unit-host-sanitize/`.
 undefined behaviour or invalid memory access they detect fails the test:
 
 ```sh
-cd zule/tests/unit/host
-cmake --preset sanitize
-cmake --build --preset sanitize
-ctest --preset sanitize
+python tools/build.py --preset sanitize zule/tests/unit/host
 ```
 
 ### A port's tests
@@ -57,8 +79,8 @@ Each port keeps its tests in its own `tests/`, and each of those is a project
 of its own, built and run the same way:
 
 ```sh
-python tools/build_presets.py zule/ports/posix/tests
-python tools/build_presets.py zule/ports/cortex_m/tests/host
+python tools/build.py zule/ports/posix/tests
+python tools/build.py zule/ports/cortex_m/tests/host
 ```
 
 | Tests | What they are built from | What they stand on |
@@ -161,10 +183,7 @@ project, since it builds with the target's toolchain, with a preset per target
 and `ctest` running QEMU:
 
 ```sh
-cd zule/ports/cortex_m/tests/qemu
-cmake --preset qemu-mps2-an385
-cmake --build --preset qemu-mps2-an385
-ctest --preset qemu-mps2-an385
+python tools/build.py zule/ports/cortex_m/tests/qemu
 ```
 
 The **unit tests** also run on the target, from
@@ -210,14 +229,8 @@ with the target's type sizes, fails the build. GCC requires `memcpy`,
 `memmove`, `memset`, and `memcmp` even in a freestanding build, so the program
 provides them, standing in for the target environment.
 
-[`tools/build_presets.py`](tools/build_presets.py) builds every preset a
-project's `CMakePresets.json` offers, and tests those it gives a test preset,
-which is how CI runs the static checks and the target tests:
-
 ```sh
-python tools/build_presets.py zule/tests/static         # every static check
-python tools/build_presets.py zule/tests/unit/qemu      # build and run on the target
-python tools/build_presets.py --list zule/tests/static  # what it would build
+python tools/build.py zule/tests/static
 ```
 
 Its presets, named `<port>-<core>[-all]`, choose the port, the core, and the
@@ -251,9 +264,7 @@ is not analysed anywhere else, so what this schedule does not produce is not
 checked.
 
 ```sh
-cd zule/tests/static
-cmake --preset stub-m3-all
-cmake --build --preset stub-m3-all
+python tools/build.py --preset stub-m3-all zule/tests/static
 ```
 
 After compiling, each build runs [Cppcheck](https://cppcheck.sourceforge.io/)

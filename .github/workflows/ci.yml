@@ -96,13 +96,13 @@ jobs:
       # the same way it builds the static checks; see TESTING.md.
       - name: Build and run the ports' tests
         run: >-
-          $IN_IMAGE python tools/build_presets.py
+          $IN_IMAGE python tools/build.py
           zule/ports/posix/tests zule/ports/cortex_m/tests/host
 
       # Building an example regenerates its schedule, which the next step checks.
       - name: Build examples for POSIX
         run: >-
-          $IN_IMAGE python tools/build_presets.py --preset posix
+          $IN_IMAGE python tools/build.py --preset posix
           examples/minimal examples/showcase examples/modes examples/trace
 
       # Every generated file, by glob, so a new one the generator emits is
@@ -152,7 +152,7 @@ jobs:
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp
           --volume "$PWD:/work" --workdir /work zule-dev:ci
-          python tools/build_presets.py zule/tests/static
+          python tools/build.py zule/tests/static
 
   target:
     name: Target tests
@@ -181,13 +181,13 @@ jobs:
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp
           --volume "$PWD:/work" --workdir /work zule-dev:ci
-          python tools/build_presets.py zule/ports/cortex_m/tests/qemu
+          python tools/build.py zule/ports/cortex_m/tests/qemu
 
       - name: Run the unit tests in QEMU
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp
           --volume "$PWD:/work" --workdir /work zule-dev:ci
-          python tools/build_presets.py zule/tests/unit/qemu
+          python tools/build.py zule/tests/unit/qemu
 
       # Both examples run in QEMU and must still be running when their time is
       # up; tools/check_examples.py says what each must print, counts the
