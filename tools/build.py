@@ -15,6 +15,8 @@ import json
 import subprocess
 from pathlib import Path
 
+DEBUG_INFO = Path(__file__).resolve().parent / "debug_info.cmake"
+
 
 def presets(directory: Path) -> tuple[list[str], set[str]]:
     """Return a project's buildable preset names, and which of them have tests.
@@ -48,7 +50,9 @@ def run(command: list[str], directory: Path) -> bool:
     return subprocess.run(command, cwd=directory, check=False).returncode == 0
 
 
-def build(directory: Path, preset: str, *, clean: bool, fresh: bool, test: bool) -> bool:
+def build(
+    directory: Path, preset: str, *, clean: bool, fresh: bool, debug: bool, test: bool
+) -> bool:
     """Configure and build one preset, then test it when it has tests to run.
 
     The two ways to start over are not the same thing, and neither is the other
@@ -60,10 +64,18 @@ def build(directory: Path, preset: str, *, clean: bool, fresh: bool, test: bool)
 
     Cleaning comes after configuring because the clean target is the
     generator's, and a build directory holds no rules until it is configured.
+
+    Debug information is a configuration, so it is cached with the rest and
+    stays until the configuration is discarded, whatever configures the
+    directory next, an editor included. Keeping it is what makes that
+    harmless: the flag is appended, so the image a target loads does not
+    change, and a build directory that has it builds what one without it does.
     """
     configure = ["cmake", "--preset", preset]
     if fresh:
         configure.append("--fresh")
+    if debug:
+        configure.append(f"-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES={DEBUG_INFO}")
     steps = [configure]
     if clean:
         steps.append(["cmake", "--build", "--preset", preset, "--target", "clean"])
@@ -93,6 +105,11 @@ def main() -> int:
         help="configure from scratch: discards the configuration, keeps what was built",
     )
     parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="configure with debug information, which an optimized build leaves out",
+    )
+    parser.add_argument(
         "--keep-going", action="store_true", help="try every preset, rather than stopping at a failure"
     )
     parser.add_argument("--list", action="store_true", help="list what would be built, and stop")
@@ -116,7 +133,12 @@ def main() -> int:
                 print(f"{directory}: {preset}{' with tests' if tested else ''}")
                 continue
             passed = build(
-                directory, preset, clean=args.clean, fresh=args.fresh, test=tested
+                directory,
+                preset,
+                clean=args.clean,
+                fresh=args.fresh,
+                debug=args.debug,
+                test=tested,
             )
             results.append((f"{directory}: {preset}", passed))
             if not passed and not args.keep_going:

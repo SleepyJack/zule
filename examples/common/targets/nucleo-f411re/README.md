@@ -83,3 +83,19 @@ such as [minimal](../../../minimal/README.md), OpenOCD or pyOCD serving GDB lets
 `arm-none-eabi-gdb` attach to the running program, where the scheduler's state
 is in `scheduler`, a file-scope object of `zule_scheduler.c`, whose
 `cycle_count` and `slot` advance while ticks arrive.
+
+The examples build optimized and without debug information, so a debugger can
+name the functions on the stack but not the line a halted program is on. Build
+with debug information to get the line tables:
+
+```sh
+python tools/build.py --debug --preset nucleo-f411re examples/minimal
+```
+
+The image that produces is the same one, byte for byte, because the debug
+information goes in sections the board never receives, so what is already
+flashed need not be flashed again: it is the `.elf` beside the `.bin` that
+gains the lines, and that is what a debugger reads. Optimized code still steps
+unevenly and reports variables the compiler kept nowhere, which is a reason to
+read the assembly alongside the source rather than a sign that the build is
+wrong.
