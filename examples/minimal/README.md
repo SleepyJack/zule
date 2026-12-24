@@ -21,6 +21,6 @@ program exits nonzero; while it keeps running, its tasks meet their windows.
 | --- | --- |
 | `posix` | `python tools/build.py --preset posix examples/minimal`, then `build/examples/minimal/posix/zule_minimal`; stop it with Ctrl-C. |
 | `qemu-mps2-an385` | `python tools/build.py --preset qemu-mps2-an385 examples/minimal`, then `qemu-system-arm -machine mps2-an385 -nographic -semihosting-config enable=on,target=native -kernel build/examples/minimal/qemu-mps2-an385/zule_minimal`; stop it with Ctrl-A, then X. Its port settings give the board's 25 MHz clock. |
-| `nucleo-f411re` | `python tools/build.py --preset nucleo-f411re examples/minimal`, then copy `build/examples/minimal/nucleo-f411re/zule_minimal.bin` onto the board; it runs until reset. This example prints nothing on any target, so a debugger is how the run is watched; see the [board support](../common/targets/nucleo-f411re/README.md). |
+| `nucleo-f411re` | `python tools/build.py --preset nucleo-f411re examples/minimal`, then copy `build/examples/minimal/nucleo-f411re/zule_minimal.bin` onto the board; it runs until reset. This example prints nothing on any target, so a debugger is how the run is watched; the [board support](../common/targets/nucleo-f411re/README.md) describes the target. |
 
 See [examples](../README.md#targets) for how targets work.
