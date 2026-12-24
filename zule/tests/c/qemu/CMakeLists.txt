@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.31)
 project(zule_qemu_tests LANGUAGES C ASM)
 
-# Zule's unit tests on a target, in QEMU; see TESTING.md. A standalone project,
+# Zule's C tests on a target, in QEMU; see TESTING.md. A standalone project,
 # since it builds with the target's toolchain. The tests themselves are the same
 # ones the host build in ../host runs, in the same configurations, from
-# ../unit_tests.cmake, against the same deterministic test port in ../port, so
+# ../tests.cmake, against the same deterministic test port in ../port, so
 # this shows Zule behaves the same with the target's compiler, type sizes, and
 # arithmetic. This project supplies the target's half: a static library per
 # configuration and a program per test, run in an emulator; see harness.cmake.
@@ -25,4 +25,4 @@ get_target_property(ZULE_SOURCES zule SOURCES)
 enable_testing()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/harness.cmake")
-include("${CMAKE_CURRENT_SOURCE_DIR}/../unit_tests.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../tests.cmake")

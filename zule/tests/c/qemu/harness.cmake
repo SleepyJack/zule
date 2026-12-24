@@ -1,8 +1,8 @@
-# The target half of the unit tests: what a test configuration and a test are
+# The target half of the C tests: what a test configuration and a test are
 # when they build for a target and run in an emulator. The host build defines
 # the same two functions its own way, for programs that run on the build
 # machine; see ../host/harness.cmake. What the two share is the list of tests,
-# in ../unit_tests.cmake, so neither can run a different set from the other.
+# in ../tests.cmake, so neither can run a different set from the other.
 #
 # The board support this uses, zule_target_qemu_mps2_an385_executable() and
 # zule_target_qemu_mps2_an385_add_test(), comes from the target.cmake the
@@ -18,10 +18,10 @@ function(zule_add_test_config name)
     # The deterministic test port, as in the host build, reached from this
     # file's own directory rather than from a variable, so the path holds
     # whoever calls the function.
-    set(unit_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/..")
-    set(port_dir "${unit_dir}/port")
+    set(tests_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/..")
+    set(port_dir "${tests_dir}/port")
     add_library(${name} STATIC ${ZULE_SOURCES} "${port_dir}/zule_port.c")
-    target_include_directories(${name} PUBLIC "${port_dir}" "${unit_dir}")
+    target_include_directories(${name} PUBLIC "${port_dir}" "${tests_dir}")
     # ZULE_TEST_NO_ARGV: a program in the emulator is started with no command
     # line, so its main() takes no arguments; see ../zule_test_cases.h.
     target_compile_definitions(${name} PUBLIC ${ARGN} ZULE_TEST_NO_ARGV)

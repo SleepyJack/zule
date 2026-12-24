@@ -25,8 +25,8 @@ Tests can use the machine's peripherals directly, such as its CMSDK APB timers a
 reference clock is 1 MHz, and `SYST_CALIB` reads 9999, with no `NOREF`.
 
 It sits in `zule/tests/targets/` rather than in one test project, because
-more than one project includes it: the unit tests' target build, in
-`zule/tests/unit/qemu/`, and the [Cortex-M port](../../../ports/cortex_m/README.md)'s
+more than one project includes it: the C tests' target build, in
+`zule/tests/c/qemu/`, and the [Cortex-M port](../../../ports/cortex_m/README.md)'s
 target tests, in that port's `tests/qemu/`.
 
 This is Zule's own test support. The examples have their own board code,

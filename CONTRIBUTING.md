@@ -38,7 +38,7 @@ same way locally as it does there. Build Zule with the test port and run its
 tests:
 
 ```sh
-python tools/build.py zule/tests/unit/host
+python tools/build.py zule/tests/c/host
 ```
 
 [TESTING.md](TESTING.md) describes every kind of test and check, what each

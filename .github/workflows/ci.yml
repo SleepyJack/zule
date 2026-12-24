@@ -86,7 +86,7 @@ jobs:
 
       - name: Build and run the C unit tests
         run: >-
-          $IN_IMAGE python tools/build.py --preset tests zule/tests/unit/host
+          $IN_IMAGE python tools/build.py --preset tests zule/tests/c/host
 
       # Each port's tests are a project of its own, which this builds and runs
       # the same way it builds the static checks; see TESTING.md.
@@ -183,7 +183,7 @@ jobs:
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp
           --volume "$PWD:/work" --workdir /work zule-dev:ci
-          python tools/build.py zule/tests/unit/qemu
+          python tools/build.py zule/tests/c/qemu
 
       # Both examples run in QEMU and must still be running when their time is
       # up; tools/check_examples.py says what each must print, counts the
@@ -241,7 +241,7 @@ jobs:
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp
           --volume "$PWD:/work" --workdir /work zule-dev:ci
-          python tools/build.py --preset sanitize zule/tests/unit/host
+          python tools/build.py --preset sanitize zule/tests/c/host
 
       # The modes example stops itself, so it must exit 0 of its own accord,
       # within the time that is there only to catch a hang.

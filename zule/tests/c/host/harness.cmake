@@ -1,8 +1,8 @@
-# The host half of the unit tests: what a test configuration and a test are
+# The host half of the C tests: what a test configuration and a test are
 # when they build and run on the build machine. The target build defines the
 # same two functions its own way, for programs run in an emulator; see
 # ../qemu/harness.cmake. What the two share is the list of tests, in
-# ../unit_tests.cmake, so neither can run a different set from the other.
+# ../tests.cmake, so neither can run a different set from the other.
 
 # zule_add_test_config(<config> [<definition>...])
 #
@@ -13,14 +13,14 @@
 function(zule_add_test_config name)
     # The deterministic test port, which every configuration builds against,
     # independently of the selected runtime port's types and threading. It sits
-    # in tests/unit, beside the list of tests that both builds share, since the
-    # unit tests are the only thing that uses it. The path is taken from this
+    # in tests/c, beside the list of tests that both builds share, since these
+    # tests are the only thing that uses it. The path is taken from this
     # file's own directory, which is where the function is defined, whoever
     # calls it.
-    set(unit_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/..")
-    set(port_dir "${unit_dir}/port")
+    set(tests_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/..")
+    set(port_dir "${tests_dir}/port")
     add_library(${name} STATIC ${ZULE_SOURCES} "${port_dir}/zule_port.c")
-    target_include_directories(${name} PUBLIC "${port_dir}" "${unit_dir}")
+    target_include_directories(${name} PUBLIC "${port_dir}" "${tests_dir}")
     target_compile_definitions(${name} PUBLIC ${ARGN})
     target_link_libraries(${name} PUBLIC zule_port_api zule_internal PRIVATE zule_warnings)
 endfunction()

@@ -4,9 +4,9 @@
   "configurePresets": [
     {
       "name": "tests",
-      "displayName": "Zule's unit tests on the host",
+      "displayName": "Zule's C tests on the host",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/../../../../build/unit-host",
+      "binaryDir": "${sourceDir}/../../../../build/tests-host",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
@@ -15,8 +15,8 @@
     {
       "name": "sanitize",
       "inherits": "tests",
-      "displayName": "Zule's unit tests on the host, under UndefinedBehaviorSanitizer and AddressSanitizer",
-      "binaryDir": "${sourceDir}/../../../../build/unit-host-sanitize",
+      "displayName": "Zule's C tests on the host, under UndefinedBehaviorSanitizer and AddressSanitizer",
+      "binaryDir": "${sourceDir}/../../../../build/tests-host-sanitize",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
