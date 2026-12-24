@@ -19,11 +19,11 @@ component, such as `zule_schedule.h`.
 
 ### What covers each component
 
-| Component | Unit | Component | Integration |
+| Level | [Core](doc/core.md) | [Modules](doc/modules.md) | [Ports](doc/port.md) |
 | --- | --- | --- | --- |
-| [Core](doc/core.md) | the scheduler, the schedule and the tick tracker, through `zule/core/inc/` | the public API, through `zule.h` | with each port: POSIX on the build machine, Cortex-M on a target |
-| [Modules](doc/modules.md) | — | each module alone, given the calls the core makes to it | with the core, on the build machine and on a target |
-| [Ports](doc/port.md) | — | each port, against the port contract | with the core, as above |
+| Unit | the scheduler, the schedule and the tick tracker, through `zule/core/inc/` | — | — |
+| Component | the public API, through `zule.h` | each module alone, given the calls the core makes to it | each port, against the port contract |
+| Integration | with each port: POSIX on the build machine, Cortex-M on a target | with the core, on the build machine and on a target | with the core, as above |
 
 Every component is covered at the component level and again with the component
 it works against, and the [system tests](#system-tests) exercise all of them
