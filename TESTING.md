@@ -1,29 +1,38 @@
 # Testing
 
-Zule is checked at four levels, from one interface inside the core to a whole
-application. The build checks and static analysis sit beside those levels
+Zule is checked at four levels, from one interface inside a component to a
+whole application. The build checks and static analysis sit beside those levels
 rather than among them, since nothing runs in either:
 
 | Level | What it checks | Where |
 | --- | --- | --- |
-| [Unit tests](#unit-tests) | One interface inside a component, driven from the inside: the core's scheduler, its schedule, its tick tracker. | `zule/core/tests/unit/` |
-| [Component tests](#component-tests) | One component alone, through the interface it offers others: the core through `zule.h`, a module through the calls the core makes to it, a port through the port contract. | `zule/core/tests/component/`, `zule/modules/tests/component/`, `zule/ports/<port>/tests/component/` |
-| [Integration tests](#integration-tests) | Two components together: a module fed by the real core's events, or a port carrying the core. | `zule/modules/tests/integration/`, `zule/ports/posix/tests/integration/`, `zule/ports/cortex_m/tests/qemu/` |
+| [Unit tests](#unit-tests) | A unit inside a component, white-box: the test includes an internal header and drives that interface directly. | `tests/unit/` |
+| [Component tests](#component-tests) | One component, black-box: the test uses only the interface the component offers others, with everything behind it standing. | `tests/component/` |
+| [Integration tests](#integration-tests) | A component with the one it works against, each doing its own work rather than a test's. | `tests/integration/` |
 | [System tests](#system-tests) | A whole application: an example's JSON becomes C, builds, runs, and does what it promises. | the [examples](examples/README.md), through `tools/check_examples.py` |
 | [Build checks](#build-checks) | That the components compile and link together for target cores, in each feature set, with a generated schedule. Nothing runs. | `zule/tests/static/` |
 | [Static analysis](#static-analysis) | The source itself, generated code included: Cppcheck and its MISRA C:2012 addon. Nothing runs. | `zule/tests/static/`, from the same builds |
 
 A **component** here is what [architecture](doc/architecture.md#components)
 calls one: the core, a module, or a port. A unit is an interface inside a
-component, such as `zule_schedule.h`.
+component, declared in `zule/core/inc/` or beside the module that offers it,
+rather than in the `api/` directories an application sees.
+
+Each component keeps its tests in its own `tests/`, in a directory named for the
+level: `zule/core/tests/unit/`, `zule/modules/tests/component/`, and so on. The
+level a test sits at is therefore a property of where it is, and which tests
+exist is a property of the `tests.cmake` beside them, or of a port's own
+`CMakeLists.txt`. This document describes the levels and how each is built and
+run; it does not list the tests, which would go stale the first time one was
+added.
 
 ### What covers each component
 
 | Level | [Core](doc/core.md) | [Modules](doc/modules.md) | [Ports](doc/port.md) |
 | --- | --- | --- | --- |
-| Unit | the scheduler, the schedule and the tick tracker, through `zule/core/inc/` | — | — |
-| Component | the public API, through `zule.h` | each module alone, given the calls the core makes to it | each port, against the port contract |
-| Integration | with each port: POSIX on the build machine, Cortex-M on a target | with the core, on the build machine and on a target | with the core, as above |
+| Unit | yes | — | — |
+| Component | yes | yes | yes |
+| Integration | with each port | with the core | with the core |
 
 Every component is covered at the component level and again with the component
 it works against, and the [system tests](#system-tests) exercise all of them
@@ -206,24 +215,20 @@ python tools/build.py --preset sanitize zule/tests/c/host
 
 ## Unit tests
 
-[`zule/core/tests/unit/`](zule/core/tests/unit) drives the interfaces inside the
-core, from `zule/core/inc/`, which the `zule_internal` target puts on a test's
-include path. What each test drives is what it includes:
+A unit test reaches inside a component: it includes an internal header, which
+the `zule_internal` target puts on a test's include path, and drives that
+interface directly rather than through the component's outward one.
 
-| Test | Interface | What it covers |
-| --- | --- | --- |
-| `zule_scheduler_test.c` | `zule_scheduler.h` | dispatch, budgets, and faults |
-| `zule_schedule_test.c` | `zule_schedule.h` | the generated schedule's tasks and windows |
-| `zule_switch_test.c` | `zule_scheduler.h` | switching schedules, in two configurations |
-| `zule_hook_test.c` | `zule_scheduler.h` | the order and timestamps of every hook event |
-| `zule_slot_count_test.c` | `zule_scheduler.h` | the slot count an application reads |
-| `zule_watchdog_test.c` | `zule_scheduler.h` | the watchdog callback and the state it carries |
-| `zule_tick_check_test.c` | `zule_tick_tracker.h` | the tick deviation and the fault it raises |
-
-`zule_scheduler.h` is the scheduler behind the public API and the tick entry a
-port calls, so a test that drives it reaches past `zule.c`, the thin layer the
-application sees. That is the point of this level: a behaviour is checked where
+Only the core has interfaces inside it worth driving that way, so
+[`zule/core/tests/unit/`](zule/core/tests/unit) is the only directory at this
+level. They are the scheduler behind the public API and the tick entry a port
+calls, the generated schedule's lookup, and the tick tracker behind the timing
+check. A test that drives the scheduler reaches past `zule.c`, the thin layer an
+application sees, which is the point of the level: a behaviour is checked where
 it is implemented.
+
+Every test here runs against the test port, as the component and integration
+tests beside them do; see [where the C tests are built](#where-the-c-tests-are-built).
 
 ## Component tests
 
@@ -231,9 +236,9 @@ it is implemented.
 
 [`zule/core/tests/component/`](zule/core/tests/component) drives the core the
 way an application does, through [`zule.h`](zule/core/api/zule.h) alone:
-`zule_test.c` covers configuring, running, stopping and the guards on each, and
-`zule_timebase_test.c` the timebase read. Both run against the test port, like
-the unit tests beside them.
+configuring a run, running it, stopping it, the guards on each, and what the API
+reports. Nothing internal is included, so a test here holds for any arrangement
+behind that header.
 
 ### A module
 
@@ -242,8 +247,7 @@ through the calls the core makes to it, declared in the module's own
 `zule_<module>_hooks.h`, and reads the results through the module's API. The
 test makes those calls itself, at times it chooses, so no scheduler runs and no
 schedule exists: what is checked is what the module makes of an event sequence.
-Each is built with its module alone, and the trace module with a ring of four
-events, which its default event set fills in one cycle.
+Each is built with its module alone, in whatever settings the behaviour needs.
 
 The test is still linked against the test port, which the modules use for
 critical sections and for the timebase frequency; what it excludes is the core.
@@ -282,10 +286,9 @@ tick pending.
 [`zule/modules/tests/integration/`](zule/modules/tests/integration) runs the
 real scheduler and checks what a module made of its events. Each test
 configuration enables the module it tests, so the test exercises the core, the
-compile-time dispatch to that module, and the module itself. Configurations
-pair modules where they share an entry point, as the task statistics and tick
-timing modules share the tick start, since what each records has to survive the
-other being enabled.
+compile-time dispatch to that module, and the module itself. Where two modules
+share an entry point, a configuration enables both, since what each records has
+to survive the other being enabled.
 
 What this level cannot replace, and what it is not asked to, is the component
 test beside it: see [what covers each component](#what-covers-each-component)
