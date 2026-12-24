@@ -41,6 +41,12 @@ ctest --preset tests
 Nothing is hidden by that, so a preset works in an editor or a debugger the
 same way; `--clean` and `--fresh` are there because the two ways to start over
 differ, the first discarding what was built and the second the configuration.
+`--debug` adds the line tables and macro definitions an optimized build leaves
+out, which are what tell a debugger the source line a halted program is on and
+what its configuration macros expanded to; it is cached with the rest of the
+configuration and stays until that is discarded, and because the flag is only
+appended, the optimization level, `NDEBUG` and the image a target loads do not
+change.
 The sections below name the project each check lives in.
 
 ## Host tests
