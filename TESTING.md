@@ -7,8 +7,8 @@ rather than among them, since nothing runs in either:
 | Level | What it checks | Where |
 | --- | --- | --- |
 | [Unit tests](#unit-tests) | One interface inside a component, driven from the inside: the core's scheduler, its schedule, its tick tracker. | `zule/core/tests/unit/` |
-| [Component tests](#component-tests) | One component alone, through the interface it offers others: the core through `zule.h`, a port through the port contract. | `zule/core/tests/component/`, `zule/ports/<port>/tests/` |
-| [Integration tests](#integration-tests) | Two components together: a module fed by the core's events, or a port carrying the core on a target. | `zule/modules/tests/integration/`, `zule/ports/cortex_m/tests/qemu/` |
+| [Component tests](#component-tests) | One component alone, through the interface it offers others: the core through `zule.h`, a module through the calls the core makes to it, a port through the port contract. | `zule/core/tests/component/`, `zule/modules/tests/component/`, `zule/ports/<port>/tests/component/` |
+| [Integration tests](#integration-tests) | Two components together: a module fed by the real core's events, or a port carrying the core. | `zule/modules/tests/integration/`, `zule/ports/posix/tests/integration/`, `zule/ports/cortex_m/tests/qemu/` |
 | [System tests](#system-tests) | A whole application: an example's JSON becomes C, builds, runs, and does what it promises. | the [examples](examples/README.md), through `tools/check_examples.py` |
 | [Build checks](#build-checks) | That the components compile and link together for target cores, in each feature set, with a generated schedule. Nothing runs. | `zule/tests/static/` |
 | [Static analysis](#static-analysis) | The source itself, generated code included: Cppcheck and its MISRA C:2012 addon. Nothing runs. | `zule/tests/static/`, from the same builds |
@@ -21,25 +21,28 @@ component, such as `zule_schedule.h`.
 
 | Component | Unit | Component | Integration |
 | --- | --- | --- | --- |
-| [Core](doc/core.md) | the scheduler, the schedule and the tick tracker, through `zule/core/inc/` | the public API, through `zule.h` | with the Cortex-M port, on a target |
-| [Modules](doc/modules.md) | — | — | with the core, on the build machine and on a target |
-| [Ports](doc/port.md) | — | each port, against the port contract | Cortex-M only |
+| [Core](doc/core.md) | the scheduler, the schedule and the tick tracker, through `zule/core/inc/` | the public API, through `zule.h` | with each port: POSIX on the build machine, Cortex-M on a target |
+| [Modules](doc/modules.md) | — | each module alone, given the calls the core makes to it | with the core, on the build machine and on a target |
+| [Ports](doc/port.md) | — | each port, against the port contract | with the core, as above |
 
-Every component is covered, and the [system tests](#system-tests) exercise all
-of them together, but the levels are not applied evenly. The blanks are worth
-stating rather than leaving to be inferred:
+Every component is covered at the component level and again with the component
+it works against, and the [system tests](#system-tests) exercise all of them
+together. Two gaps in the table are deliberate, and worth stating rather than
+leaving to be inferred:
 
-- **No module is tested on its own.** A module's input is a set of calls the
-  core makes, so a test could make them itself, with no core, no port, and no
-  schedule. What the integration tests add, and such a test would not, is that
-  enabling a module really dispatches to it, which is compile-time plumbing in
-  `zule/core/inc/zule_modules.h`. Both levels would be better than one: as it
-  stands, a core regression fails the module tests too.
-- **Only the Cortex-M port is tested with the core below system level.** The
-  POSIX port and the core first meet in the examples.
-- **Only the core is tested from the inside.** A port is reached through its
-  contract, which for a port is nearly its whole surface, so little is hidden
-  from such a test.
+- **A module has no unit level.** Each is a few hundred lines behind one
+  interface, with nothing inside it a test could reach that its own entry points
+  do not.
+- **A port is not tested from the inside.** Its contract is nearly its whole
+  surface, so little is hidden from a test that drives the contract.
+
+A module is tested at both the component and the integration level because
+neither covers the other. The component test makes the calls itself, so what the
+module computes is checked apart from what produces the events, and a core
+regression cannot fail it. The integration test runs the real core, which is the
+only way to show that enabling a module dispatches to it at all: which module
+the core calls is compile-time plumbing in `zule/core/inc/zule_modules.h`, and a
+test that calls a module directly would bypass it.
 
 A core test belongs under `unit/` when it reaches into `zule/core/inc/`, and
 under `component/` when `zule.h` is enough. Every test declares a schedule
@@ -232,6 +235,19 @@ way an application does, through [`zule.h`](zule/core/api/zule.h) alone:
 `zule_timebase_test.c` the timebase read. Both run against the test port, like
 the unit tests beside them.
 
+### A module
+
+[`zule/modules/tests/component/`](zule/modules/tests/component) drives a module
+through the calls the core makes to it, declared in the module's own
+`zule_<module>_hooks.h`, and reads the results through the module's API. The
+test makes those calls itself, at times it chooses, so no scheduler runs and no
+schedule exists: what is checked is what the module makes of an event sequence.
+Each is built with its module alone, and the trace module with a ring of four
+events, which its default event set fills in one cycle.
+
+The test is still linked against the test port, which the modules use for
+critical sections and for the timebase frequency; what it excludes is the core.
+
 ### A port
 
 Each port keeps its tests in its own `tests/`, and each of those is a project
@@ -244,7 +260,7 @@ python tools/build.py zule/ports/cortex_m/tests/host
 
 | Tests | What they are built from | What they stand on |
 | --- | --- | --- |
-| [`zule/ports/posix/tests/`](zule/ports/posix/tests) | that port's own sources, with the timebase enabled | the host itself: real threads, timers and mutexes |
+| [`zule/ports/posix/tests/component/`](zule/ports/posix/tests/component) | that port's own sources, with the timebase enabled | the host itself: real threads, timers and mutexes |
 | [`zule/ports/cortex_m/tests/host/`](zule/ports/cortex_m/tests/host) | that port's `zule_port.c`, compiled for the host | **fake registers** in place of SysTick and the core's, so the port's logic runs with no Arm in sight |
 | [`zule/ports/cortex_m/tests/qemu/`](zule/ports/cortex_m/tests/qemu) | that port, built for the target | QEMU, where the real SysTick runs |
 
@@ -271,23 +287,36 @@ pair modules where they share an entry point, as the task statistics and tick
 timing modules share the tick start, since what each records has to survive the
 other being enabled.
 
-A module is not tested apart from the core; see
-[what covers each component](#what-covers-each-component).
+What this level cannot replace, and what it is not asked to, is the component
+test beside it: see [what covers each component](#what-covers-each-component)
+for why a module is tested at both.
 
 ### A port with the core
 
-The last of the [Cortex-M port](zule/ports/cortex_m/README.md)'s target tests
-runs the real scheduler on the port until a task overruns on purpose, which is
-the core and a port together on a target rather than either alone. The
-`qemu-mps2-an385-all` preset also enables every feature: it checks the timebase
-against the independent timer and across millions of reads, and runs the
-scheduler with every hook, the tick timing check, and both modules.
+[`zule/ports/posix/tests/integration/`](zule/ports/posix/tests/integration) runs
+the core on the real POSIX port, with a schedule generated from JSON and linked
+as an application's is: ticks come from the port's timer thread, on the host's
+clock. It checks what only the pair can show — that real ticks dispatch the
+right task in the right slot, cycle after cycle, that a task can stop the run,
+and that the run reports the stop rather than a fault. Its margins are wide,
+since the host schedules that thread alongside everything else it is running.
+
+```sh
+python tools/build.py zule/ports/posix/tests
+```
+
+The last of the [Cortex-M port](zule/ports/cortex_m/README.md)'s target tests is
+the same pairing on a target: it runs the real scheduler on the port until a
+task overruns on purpose. The `qemu-mps2-an385-all` preset also enables every
+feature: it checks the timebase against the independent timer and across
+millions of reads, and runs the scheduler with every hook, the tick timing
+check, and both modules.
 
 ```sh
 python tools/build.py zule/ports/cortex_m/tests/qemu
 ```
 
-This is the only place below the [system tests](#system-tests) where the core
+Below the [system tests](#system-tests), these two are the only places the core
 runs on a real port.
 
 ## System tests
@@ -477,9 +506,11 @@ express. The run half is already shared.
   named in `tests.cmake` carries that directory. It then runs on the host and on
   the target. Where its checks fall into distinct behaviours, name them as cases
   and list them after `CASES`.
-- **A module's behaviour:** the same, in `zule/modules/tests/integration/`,
-  since a module's tests run the core to produce the events it consumes. Both
-  lists are named by [`zule/tests/c/tests.cmake`](zule/tests/c/tests.cmake),
+- **A module's behaviour:** the same, in `zule/modules/tests/`: under
+  `component/` for a test that makes the core's calls itself, which needs
+  `INCLUDES "${ZULE_TEST_SOURCE_DIR}/../<module>"` for the module's own hooks
+  header, and under `integration/` for one that runs the core to produce the
+  events. Both lists are named by [`zule/tests/c/tests.cmake`](zule/tests/c/tests.cmake),
   which the host build and the target build each include, so a test added to
   either list runs in both. The functions they call are supplied by whichever
   build includes them, each from its own `harness.cmake`:
@@ -491,7 +522,9 @@ express. The run half is already shared.
   that also has target tests, in `tests/qemu/`. Each of those directories is a
   project of its own, with a `CMakeLists.txt` that adds Zule and selects a port
   — the one under test, or the stub where nothing links a port — and a
-  `CMakePresets.json` that CI then builds.
+  `CMakePresets.json` that CI then builds. Within such a project, a test that
+  drives the port contract belongs in `component/` and one that runs the core on
+  the port in `integration/`, as the POSIX port's does.
   [Testing a port](doc/port.md#testing-a-port) lists what to cover.
 - **Support for another emulated board:** a directory in
   `zule/tests/targets/`, like `qemu-mps2-an385/`, with its startup code, linker

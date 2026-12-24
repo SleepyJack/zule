@@ -177,6 +177,10 @@ A project selects the port it tests, except where none is linked: the
 Cortex-M port's host tests compile its sources against fake registers, so they
 select the stub port, which exists only so the library configures.
 
+Within such a project, a test that drives the port contract alone is a component
+test and one that runs the core on the port is an integration test; the POSIX
+port keeps each in a directory of that name.
+
 ### Testing a port
 
 [TESTING.md](../TESTING.md#adding-tests) describes where a port's tests live and

@@ -52,3 +52,26 @@ zule_add_test_config(zule_test_config_task_stats_tick_timing
     ZULE_CONFIG_MODULE_TICK_TIMING=1)
 zule_add_test(zule_task_stats_tick_timing integration/zule_task_stats_test.c
     zule_test_config_task_stats_tick_timing)
+
+# Each module on its own, in component/: the test makes the calls the core
+# would, so what the module does with an event sequence is checked apart from
+# what produces it. The timebase is enabled because a module reads the timebase
+# frequency; no schedule is run, so nothing else is needed.
+zule_add_test_config(zule_test_config_task_stats_alone
+    ZULE_CONFIG_TIMEBASE=1
+    ZULE_CONFIG_MODULE_TASK_STATS=1)
+zule_add_test(zule_task_stats_events component/zule_task_stats_test.c
+    zule_test_config_task_stats_alone INCLUDES "${ZULE_TEST_SOURCE_DIR}/../task_stats")
+zule_add_test_config(zule_test_config_tick_timing_alone
+    ZULE_CONFIG_TIMEBASE=1
+    ZULE_CONFIG_MODULE_TICK_TIMING=1)
+zule_add_test(zule_tick_timing_events component/zule_tick_timing_test.c
+    zule_test_config_tick_timing_alone INCLUDES "${ZULE_TEST_SOURCE_DIR}/../tick_timing")
+# A ring of four, which the default event set fills in one cycle, so the test
+# reaches a full ring without a long sequence.
+zule_add_test_config(zule_test_config_trace_alone
+    ZULE_CONFIG_TIMEBASE=1
+    ZULE_CONFIG_MODULE_TRACE=1
+    ZULE_CONFIG_TRACE_EVENTS=4)
+zule_add_test(zule_trace_events component/zule_trace_test.c zule_test_config_trace_alone
+    INCLUDES "${ZULE_TEST_SOURCE_DIR}/../trace")

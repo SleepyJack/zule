@@ -25,21 +25,28 @@ function(zule_add_test_config name)
     target_link_libraries(${name} PUBLIC zule_port_api zule_internal PRIVATE zule_warnings)
 endfunction()
 
-# zule_add_test(<name> <source> <config> [CASES <case>...])
+# zule_add_test(<name> <source> <config> [CASES <case>...] [INCLUDES <dir>...])
 #
 # Add the test <name>, run by the executable <name>_tests built from <source> and
 # linked to a test configuration from zule_add_test_config(). <source> is
 # relative to ZULE_TEST_SOURCE_DIR, which each list of tests sets to its own
 # directory.
 #
+# INCLUDES names directories the test includes headers from, beyond the ones
+# its configuration carries. A component test of a module needs the module's own
+# directory, where the interface the core calls it through lives.
+#
 # CASES names the test cases the program defines, which it selects by name on
 # its command line; see ../zule_test_cases.h. Each becomes a test of its own,
 # <name>.<case>, so a failure names the behaviour and runs in a process that no
 # other case has touched. A program without cases is one test, as before.
 function(zule_add_test name source config)
-    cmake_parse_arguments(PARSE_ARGV 3 arg "" "" "CASES")
+    cmake_parse_arguments(PARSE_ARGV 3 arg "" "" "CASES;INCLUDES")
     add_executable(${name}_tests "${ZULE_TEST_SOURCE_DIR}/${source}")
     target_link_libraries(${name}_tests PRIVATE ${config} zule_warnings)
+    if(arg_INCLUDES)
+        target_include_directories(${name}_tests PRIVATE ${arg_INCLUDES})
+    endif()
     if(arg_CASES)
         foreach(case IN LISTS arg_CASES)
             add_test(NAME ${name}.${case} COMMAND ${name}_tests ${case})

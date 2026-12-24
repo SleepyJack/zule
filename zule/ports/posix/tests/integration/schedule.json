@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../../tools/schedule/zule_schedule/schedule.schema.json",
+  "slot_us": 5000,
+  "tasks": {
+    "sample": { "budget_slots": 1 },
+    "control": { "budget_slots": 1 },
+    "supervise": { "budget_slots": 1 }
+  },
+  "cycle": {
+    "slots": 4,
+    "windows": [
+      { "task": "sample", "start_slot": 0 },
+      { "task": "control", "start_slot": 1 },
+      { "task": "supervise", "start_slot": 2 }
+    ]
+  }
+}
