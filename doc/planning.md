@@ -8,7 +8,7 @@ decisions or a committed order of delivery.
 Zule's main product is the Zule library cross-compiled for embedded ports, so
 verification centres on the target compiler and on static analysis rather than
 host-specific tools. The sections below depend on each other: the development
-environment provides the tools, the [component checks](../TESTING.md#component-checks)
+environment provides the tools, the [build checks](../TESTING.md#build-checks)
 and tests on targets are the main checks, and CI runs everything with the same
 tools and configurations.
 

@@ -3,7 +3,7 @@
 ## Setup
 
 Development needs a C compiler and Python 3.10 or later; the
-[component checks](TESTING.md#component-checks) also need the Arm GNU toolchain and
+[build checks](TESTING.md#build-checks) also need the Arm GNU toolchain and
 Cppcheck, and the [tests on a target](TESTING.md#on-a-target) the Arm GNU toolchain,
 its C library, newlib, and QEMU. Set up either with the container image
 or natively.
