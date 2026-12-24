@@ -414,7 +414,7 @@ every step inside it:
 | Tests and formatting | Handwritten and generated C formatting, the schedule tool tests, the unit tests, each port's tests, and the examples on POSIX. |
 | Tests under sanitizers | The unit tests with the `sanitize` preset. |
 | Static checks | Every component check preset, and the static analysis each runs. |
-| Target tests | The Cortex-M port's target tests, the core tests, and the examples, in QEMU. |
+| Target tests | The Cortex-M port's target tests, the core tests, and the examples, in QEMU, and a build of the examples for the NUCLEO-F411RE, which has no board here to run on. |
 
 The jobs group work by how it is run rather than by the levels above, since
 what they are for is parallelism and a shared image. A job therefore spans
