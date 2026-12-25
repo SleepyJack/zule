@@ -1,8 +1,7 @@
 # Testing
 
 Zule is checked at four levels, from one interface inside a component to a
-whole application. The build checks and static analysis sit beside those levels
-rather than among them, since nothing runs in either:
+whole application:
 
 | Level | What it checks | Where |
 | --- | --- | --- |
@@ -10,13 +9,22 @@ rather than among them, since nothing runs in either:
 | [Component tests](#component-tests) | One component, black-box: the test uses only the interface the component offers others, with everything behind it standing. | `tests/component/` |
 | [Integration tests](#integration-tests) | A component with the one it works against, each doing its own work rather than a test's. | `tests/integration/` |
 | [System tests](#system-tests) | A whole application: an example's JSON becomes C, builds, runs, and does what it promises. | the [examples](examples/README.md), through `tools/check_examples.py` |
-| [Build checks](#build-checks) | That the components compile and link together for target cores, in each feature set, with a generated schedule. Nothing runs. | `zule/tests/static/` |
-| [Static analysis](#static-analysis) | The source itself, generated code included: Cppcheck and its MISRA C:2012 addon. Nothing runs. | `zule/tests/static/`, from the same builds |
 
-A **component** here is what [architecture](doc/architecture.md#components)
-calls one: the core, a module, or a port. A unit is an interface inside a
-component, declared in `zule/core/inc/` or beside the module that offers it,
-rather than in the `api/` directories an application sees.
+Two further checks run nothing at all, so what they establish is a property of
+the source and of the build rather than of behaviour:
+
+| Check | What it establishes | Where |
+| --- | --- | --- |
+| [Build checks](#build-checks) | That the components compile and link together for target cores, in each feature set, with a generated schedule. | `zule/tests/static/` |
+| [Static analysis](#static-analysis) | That the source, generated code included, satisfies Cppcheck and its MISRA C:2012 addon. | `zule/tests/static/`, from the same builds |
+
+The architecture separates Zule into
+[components](doc/architecture.md#components), and a component is what a
+component test takes as its subject, as a black box.
+
+A **unit** is an interface inside a component. Zule keeps those apart from the
+interfaces others use, by convention in `inc/` and `api/` respectively, in the
+core and the modules alike, so a unit test is one that includes the former.
 
 Each component keeps its tests in its own `tests/`, in a directory named for the
 level: `zule/core/tests/unit/`, `zule/modules/tests/component/`, and so on. The
@@ -26,48 +34,37 @@ exist is a property of the `tests.cmake` beside them, or of a port's own
 run; it does not list the tests, which would go stale the first time one was
 added.
 
-### What covers each component
+## What covers each component
 
 | Level | [Core](doc/core.md) | [Modules](doc/modules.md) | [Ports](doc/port.md) |
 | --- | --- | --- | --- |
 | Unit | yes | — | — |
 | Component | yes | yes | yes |
-| Integration | with each port | with the core | with the core |
+| Integration | — | with the core | with the core |
+| System | yes | yes | yes |
 
-Every component is covered at the component level and again with the component
-it works against, and the [system tests](#system-tests) exercise all of them
-together. Two gaps in the table are deliberate, and worth stating rather than
-leaving to be inferred:
+The core owns no integration directory: it is the component every pairing
+includes, so each pairing is filed with the other one. A module's or a port's
+integration tests exercise the core as much as they do the module or the port.
+
+The following tests are omitted, with the reasoning:
 
 - **A module has no unit level.** Each is a few hundred lines behind one
   interface, with nothing inside it a test could reach that its own entry points
   do not.
-- **A port is not tested from the inside.** Its contract is nearly its whole
-  surface, so little is hidden from a test that drives the contract.
+- **A port has no unit level.** Its contract is nearly its whole surface, so a
+  test of an interface inside it would check almost what a component test does.
 
-A module is tested at both the component and the integration level because
-neither covers the other. The component test makes the calls itself, so what the
-module computes is checked apart from what produces the events, and a core
-regression cannot fail it. The integration test runs the real core, which is the
-only way to show that enabling a module dispatches to it at all: which module
-the core calls is compile-time plumbing in `zule/core/inc/zule_modules.h`, and a
-test that calls a module directly would bypass it.
+That last is the general case: unit and component tests complement each other,
+but where a component's outward interface is a thin wrapper over its internal
+ones, a unit test would nearly duplicate the component test, and one level is
+enough. The core has both because they divide the work rather than repeat it:
+its API is a thin layer, so the component tests cover what that layer itself
+adds, and the unit tests the scheduling behind it, where the behaviour is.
 
-A core test belongs under `unit/` when it reaches into `zule/core/inc/`, and
-under `component/` when `zule.h` is enough. Every test declares a schedule
-through `zule_schedule_definition.h`, which is the interface the generator emits
-against, so that header counts as a test's fixture rather than as reaching
-inside.
-
-Where a test runs — the build machine, an emulated target, or under sanitizers
-— is a property of running it rather than a level of its own. The unit,
-component and integration tests that build against the test port are one set
-built several ways; see [modes](#modes).
-
-Two sections sit apart from the levels, because what they check is not Zule:
-[host tool tests](#host-tool-tests), which cover the Python tools' own
-internals, and [the trace path check](#the-trace-path-check), which runs the
-trace module into the trace tools and so spans both.
+Some tests run under more than one condition: on the build machine or on a
+target, or with extra instrumentation. A condition is orthogonal to the level,
+so the same test serves at the same level under each; see [modes](#modes).
 
 The commands below assume the development environment from
 [CONTRIBUTING.md](CONTRIBUTING.md#setup) is active, or are run in the
@@ -78,7 +75,7 @@ each project defines its own, in its `CMakePresets.json`, and builds to
 
 ## Running a check
 
-[`tools/build.py`](tools/build.py) runs one, and is what CI invokes, so a check
+[`tools/build.py`](tools/build.py) runs a check, and is what CI invokes, so one
 runs the same way locally as it does there. Give it a project, and a preset
 when you want one of several:
 
@@ -442,7 +439,13 @@ source rather than of its behaviour. It shares the build checks' builds
 because it needs what they produce — every feature combination, for each core,
 with generated code in place.
 
-## Host tool tests
+## Checks that are not Zule's
+
+Two checks sit outside the levels, because what they check is not the library:
+the host tools, and the path a trace takes through them. They are described here
+rather than beside the levels so that what a level means stays about Zule.
+
+### Host tool tests
 
 The Python tools have tests of their own. They are not tests of Zule, and they
 carry no weight in what the levels above establish: each tool's output is
@@ -473,7 +476,7 @@ by the tool, so the C that writes them and the Python that reads them are each
 checked against the format, not against one another. They need no target and no
 capture; see the [trace tool](zule/tools/trace/README.md#development).
 
-## The trace path check
+### The trace path check
 
 [`tools/check_trace.py`](tools/check_trace.py) builds and runs the trace
 example, then decodes what it wrote with the
