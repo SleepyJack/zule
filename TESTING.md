@@ -125,8 +125,12 @@ than a line, and each case runs in a process no other case has touched:
 ctest --preset tests -R zule_tick_check.late_tick
 ```
 
-Nothing passes a command line to a program in an emulator, so a target build
-runs every case of a program as one test. See
+That isolation is the host build's, and only there. Nothing passes a command
+line to a program in an emulator, so a target build registers each program as
+one test and its `main()` runs every case in order, in one process: a case can
+leave state for the next, and a failing one aborts before the rest run. A
+failure still names the case, since each prints its name as it starts, but
+localizing it is the host build's job. See
 [`zule/tests/c/zule_test_cases.h`](zule/tests/c/zule_test_cases.h).
 
 ## What decides a build

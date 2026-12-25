@@ -1,7 +1,9 @@
 /* Named test cases, so that a test program can run one case rather than all of
  * them and the build can register each as a test of its own. A failure then
- * names the behaviour that broke, and because each case runs in a process of
- * its own it cannot hide the cases after it or leave state behind for them.
+ * names the behaviour that broke, and where the build runs each case as a test,
+ * giving it a process of its own, a case cannot hide the cases after it or leave
+ * state behind for them. A build that runs every case in one process, below, has
+ * the naming without the isolation.
  *
  * The case list in a test's tests.cmake entry has to match the cases here,
  * which an unknown name enforces: it fails rather than passing quietly, so a
@@ -9,9 +11,11 @@
  * nothing.
  *
  * A program built for a target gets no command line, so it defines main()
- * without arguments and runs every case; the target build selects that form
- * with ZULE_TEST_NO_ARGV. Selecting a case there needs a way to pass a name
- * into the emulator, which is a target concern rather than a test one. */
+ * without arguments and runs every case in one process; the target build selects
+ * that form with ZULE_TEST_NO_ARGV, and registers the program as a single test.
+ * A case there can therefore leave state for the cases after it, and a failing
+ * one ends the program before they run. Selecting a case needs a way to pass a
+ * name into the emulator, which is a target concern rather than a test one. */
 #ifndef ZULE_TEST_CASES_H
 #define ZULE_TEST_CASES_H
 
