@@ -129,43 +129,65 @@ Nothing passes a command line to a program in an emulator, so a target build
 runs every case of a program as one test. See
 [`zule/tests/c/zule_test_cases.h`](zule/tests/c/zule_test_cases.h).
 
-## Where the C tests are built
+## What decides a build
 
-The unit, component and integration tests of the core and the modules share one
-build, because they share an environment: the **test port**. Their levels differ
-in what each test drives, not in how it is built or run.
+A build is decided by what it links: the component under test, and the port that
+component needs. Everything else is orthogonal — the level is a directory inside
+the build, and the toolchain and the instrumentation are presets of it.
+
+| Under test | The port it links | The project |
+| --- | --- | --- |
+| the core, the modules | the scripted test port | [`zule/tests/c/host`](zule/tests/c/host), and [`zule/tests/c/qemu`](zule/tests/c/qemu) for a target |
+| a port | that port, or its own sources against fake registers | that port's `tests/`, a project per toolchain |
+
+CMake forces that split rather than taste: `zule/ports/CMakeLists.txt` resolves
+one `zule::port` for a project, so a build links one port and no more. A project
+whose tests link something else selects the **stub port**, the do-nothing one
+that exists so the library configures anywhere — the test port's builds do, and
+so do the Cortex-M port's host tests, which compile that port's own sources
+against fake registers.
+
+### The test port
+
+[`zule/tests/c/port/`](zule/tests/c/port) implements the port contract for a
+test to script: it delivers a tick on demand and steps the timebase by a known
+amount, so a result never depends on host timing. The core and the modules are
+built against it at every level, which is what lets a unit test drive an
+interface at a chosen moment and a component test choose the times an event
+carries.
+
+It also checks how it is used: it counts critical-section depth and aborts on a
+mismatched exit, and refuses to reset while a test has left it active or inside
+a critical section. A test that leaves state behind fails rather than passing it
+on.
+
+### The projects built against it
 
 ```sh
 python tools/build.py zule/tests/c/host
 ```
 
-[`zule/tests/c/host/`](zule/tests/c/host) is a project of its own, like the
-target test projects: it adds Zule as a subdirectory the way an application
-would, then adds the tests it runs. Nothing in Zule's own directories adds a
-test, so an application that adds Zule builds none.
+[`zule/tests/c/host/`](zule/tests/c/host) is a project of its own, like every
+other test build: it adds Zule as a subdirectory the way an application would,
+then adds the tests it runs. Nothing in Zule's own directories adds a test, so
+an application that adds Zule builds none. Its tests are the core's, in
+`zule/core/tests/`, and the modules', in `zule/modules/tests/`, at whatever
+levels each has.
 
-Its tests are the core's, in `zule/core/tests/`, and the modules', in
-`zule/modules/tests/`. Each test configuration builds Zule's sources against the
-test port in `zule/tests/c/port/`: an implementation of the port contract a
-test scripts, delivering a tick on demand and stepping the timebase by a known
-amount, so a result never depends on host timing. The port the library itself
-links is therefore beside the point, and this project selects the **stub port**,
-the do-nothing one that exists so the library links anywhere, as the target
-build does.
+Both it and the target build reach the same lists,
+[`zule/core/tests/tests.cmake`](zule/core/tests/tests.cmake) and
+[`zule/modules/tests/tests.cmake`](zule/modules/tests/tests.cmake), through
+[`zule/tests/c/tests.cmake`](zule/tests/c/tests.cmake), so neither can run a
+different set from the other.
 
-The test port also checks how it is used: it counts critical-section depth and
-aborts on a mismatched exit, and refuses to reset while a test has left it
-active or inside a critical section. A test that leaves state behind fails
-rather than passing it on.
-
-The ports' own tests are not built here: each port's tests are a project of
-their own, in that port's `tests/`, built against that port rather than against
-the test port.
+A port's tests are not built here. Each port's are a project of their own, in
+that port's `tests/`, for the reason the table gives.
 
 ### Modes
 
-The same tests are built and run several ways. None of these is a different
-test: each is the same behaviour checked in a different environment.
+A test build runs under more than one condition. None of these is a different
+test, and none of them is a level: each is the same behaviour checked in a
+different environment.
 
 #### On the build machine
 
@@ -176,13 +198,9 @@ be selected by name.
 
 Also called the **target tests**, as a port's own tests on a target are. From
 [`zule/tests/c/qemu/`](zule/tests/c/qemu): the same tests, in the same
-configurations, against the same deterministic test port, listed once each in
-[`zule/core/tests/tests.cmake`](zule/core/tests/tests.cmake) and
-[`zule/modules/tests/tests.cmake`](zule/modules/tests/tests.cmake), which both
-builds reach through
-[`zule/tests/c/tests.cmake`](zule/tests/c/tests.cmake) so neither can run a
-different set. They show that the core behaves the same with the target's
-compiler, type sizes, and arithmetic. The target is for now
+configurations, built with the target's toolchain, so they show that the core
+behaves the same with its compiler, type sizes, and arithmetic. The target is
+for now
 [`qemu-mps2-an385`](zule/tests/targets/qemu-mps2-an385/README.md): QEMU's
 emulation of Arm's MPS2 reference board with a Cortex-M3.
 
@@ -225,7 +243,7 @@ application sees, which is the point of the level: a behaviour is checked where
 it is implemented.
 
 Every test here runs against the test port, as the component and integration
-tests beside them do; see [where the C tests are built](#where-the-c-tests-are-built).
+tests beside them do; see [what decides a build](#what-decides-a-build).
 
 ## Component tests
 
