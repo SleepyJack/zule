@@ -88,6 +88,14 @@ python tools/build.py --list zule/tests/static             # what it would build
 python tools/build.py --clean zule/tests/static            # rebuild what was built
 ```
 
+A project's presets name what varies within that project, since what does not
+vary is the project itself. An example builds for several targets, so its
+presets are target names; the [build checks](#build-checks) are a matrix, so
+theirs name the port, the core and the feature set. A test project is fixed to
+one port and one machine, so its plain build is `tests` and a variant is named
+for what it changes: `sanitize` on the host, `tests-all-features` for the
+Cortex-M port's target tests.
+
 It reads the project's presets file, skips the presets marked hidden, which are
 the bases the others inherit, and for each one runs what you would run by hand:
 
@@ -358,7 +366,7 @@ python tools/build.py zule/ports/posix/tests
 
 The last of the [Cortex-M port](zule/ports/cortex_m/README.md)'s target tests is
 the same pairing on a target: it runs the real scheduler on the port until a
-task overruns on purpose. The `qemu-mps2-an385-all` preset also enables every
+task overruns on purpose. The `tests-all-features` preset also enables every
 feature: it checks the timebase against the independent timer and across
 millions of reads, and runs the scheduler with every hook, the tick timing
 check, and both modules.

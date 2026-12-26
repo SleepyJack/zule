@@ -3,10 +3,10 @@
   "cmakeMinimumRequired": { "major": 3, "minor": 31, "patch": 0 },
   "configurePresets": [
     {
-      "name": "qemu-mps2-an385",
+      "name": "tests",
       "displayName": "Cortex-M port tests on QEMU's mps2-an385 (Cortex-M3), default features",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/../../../../../build/cortex-m-${presetName}",
+      "binaryDir": "${sourceDir}/../../../../../build/cortex-m-port-qemu-${presetName}",
       "toolchainFile": "${sourceDir}/../../arm-none-eabi.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
@@ -14,27 +14,27 @@
       }
     },
     {
-      "name": "qemu-mps2-an385-all",
+      "name": "tests-all-features",
       "displayName": "Cortex-M port tests on QEMU's mps2-an385 (Cortex-M3), all features",
-      "inherits": "qemu-mps2-an385",
+      "inherits": "tests",
       "cacheVariables": { "ZULE_USER_CONFIG_DIR": "${sourceDir}/config_all" }
     }
   ],
   "buildPresets": [
-    { "name": "qemu-mps2-an385", "configurePreset": "qemu-mps2-an385" },
-    { "name": "qemu-mps2-an385-all", "configurePreset": "qemu-mps2-an385-all" }
+    { "name": "tests", "configurePreset": "tests" },
+    { "name": "tests-all-features", "configurePreset": "tests-all-features" }
   ],
   "testPresets": [
     {
-      "name": "qemu-mps2-an385",
-      "configurePreset": "qemu-mps2-an385",
+      "name": "tests",
+      "configurePreset": "tests",
       "output": { "outputOnFailure": true, "verbosity": "verbose" },
       "execution": { "noTestsAction": "error" }
     },
     {
-      "name": "qemu-mps2-an385-all",
-      "inherits": "qemu-mps2-an385",
-      "configurePreset": "qemu-mps2-an385-all"
+      "name": "tests-all-features",
+      "inherits": "tests",
+      "configurePreset": "tests-all-features"
     }
   ]
 }
