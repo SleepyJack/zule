@@ -73,11 +73,13 @@ development image. Builds use
 each project defines its own, in its `CMakePresets.json`, and builds to
 `build/` in the repository root.
 
-## Running a check
+## Test builds and runs
 
-[`tools/build.py`](tools/build.py) runs a check, and is what CI invokes, so one
-runs the same way locally as it does there. Give it a project, and a preset
-when you want one of several:
+[`tools/build.py`](tools/build.py) builds the test programs and runs them. For
+each preset a project offers it configures, builds, and then runs the tests with
+`ctest`, which is what starts each program and decides whether it passed. It is
+what CI invokes, so a check runs the same way locally as it does there. Give it
+a project, and a preset when you want one of several:
 
 ```sh
 python tools/build.py zule/tests/c/host                    # every preset it offers
@@ -105,6 +107,24 @@ what its configuration macros expanded to; it is cached with the rest of the
 configuration and stays until that is discarded, and because the flag is only
 appended, the optimization level, `NDEBUG` and the image a target loads do not
 change.
+
+A test is a command to `ctest`, which is how a program on a target runs too: the
+command is the emulator, with the program as its kernel. For the one target
+Zule's own tests use, `zule_target_qemu_mps2_an385_add_test()` in
+[`zule/tests/targets/qemu-mps2-an385/target.cmake`](zule/tests/targets/qemu-mps2-an385/target.cmake)
+registers
+
+```sh
+qemu-system-arm -machine mps2-an385 -nographic -monitor none \
+    -semihosting-config enable=on,target=native -icount shift=0,sleep=off \
+    -kernel <program>
+```
+
+and the program's exit status becomes QEMU's, through the semihosting calls its
+C library makes, so `ctest` sees a pass or a failure exactly as it does on the
+build machine. Nothing in CI is therefore QEMU-specific: it invokes
+`tools/build.py` on the project, and the emulator follows from the preset.
+
 Each section below names the project its checks live in.
 
 ## How a test program works
@@ -133,23 +153,32 @@ failure still names the case, since each prints its name as it starts, but
 localizing it is the host build's job. See
 [`zule/tests/c/zule_test_cases.h`](zule/tests/c/zule_test_cases.h).
 
-## What decides a build
+## What a build holds
 
-A build is decided by what it links: the component under test, and the port that
-component needs. Everything else is orthogonal — the level is a directory inside
-the build, and the toolchain and the instrumentation are presets of it.
+Tests are gathered into as few builds as possible: a build holds every test it
+can, whatever level each sits at and whichever of the core and the modules each
+is about, so one configure and one compile serve them all.
+
+What stops them being one build is linking. `zule/ports/CMakeLists.txt` resolves
+one `zule::port` for a project, so a build links one port and no more, and a
+test needs the port its subject needs: the core and the modules want a port a
+test can script, and a port's own tests want that port. Hence two cases, and a
+build per toolchain within them:
 
 | Under test | The port it links | The project |
 | --- | --- | --- |
 | the core, the modules | the scripted test port | [`zule/tests/c/host`](zule/tests/c/host), and [`zule/tests/c/qemu`](zule/tests/c/qemu) for a target |
 | a port | that port, or its own sources against fake registers | that port's `tests/`, a project per toolchain |
 
-CMake forces that split rather than taste: `zule/ports/CMakeLists.txt` resolves
-one `zule::port` for a project, so a build links one port and no more. A project
-whose tests link something else selects the **stub port**, the do-nothing one
-that exists so the library configures anywhere — the test port's builds do, and
-so do the Cortex-M port's host tests, which compile that port's own sources
-against fake registers.
+A project whose tests link something other than the selected port still has to
+select one, so it names the **stub port**, the do-nothing one that exists so the
+library configures anywhere. The test port's builds do that, and so do the
+Cortex-M port's host tests, which compile that port's own sources against fake
+registers.
+
+The level a test sits at decides nothing about its build, and neither does the
+toolchain or the instrumentation: the level is a directory inside the build, and
+those two are presets of it.
 
 ### The test port
 
@@ -217,8 +246,8 @@ instructions, and jumps to the next timer event while the guest waits in `WFI`,
 so every run is the same, whatever the host's load. Without `sleep=off`, waits
 follow the host's clock, and tick timing varies between runs. Tests link with
 newlib, the Arm GNU toolchain's C library, and its semihosting system calls, so
-they use `printf()` and `assert()` as on the host, and their exit status
-becomes QEMU's. QEMU shows the logic against its model of the hardware, not
+they use `printf()` and `assert()` as on the host. QEMU shows the logic against
+its model of the hardware, not
 real timing, interrupt latency, or behaviour a model may not capture; those
 need hardware.
 
@@ -247,7 +276,7 @@ application sees, which is the point of the level: a behaviour is checked where
 it is implemented.
 
 Every test here runs against the test port, as the component and integration
-tests beside them do; see [what decides a build](#what-decides-a-build).
+tests beside them do; see [what a build holds](#what-a-build-holds).
 
 ## Component tests
 
