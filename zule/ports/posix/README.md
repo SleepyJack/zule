@@ -29,7 +29,9 @@ have no bounded-latency guarantee.
 This development port provides no hard real-time guarantees, and neither do
 the examples built with it.
 
-The tests in `tests/` cover critical-section nesting and exclusion, tick
-delivery, restart and shutdown, idle waiting, and the timebase. They build their
-own copy of the port with the timebase enabled. See [TESTING.md](../../../TESTING.md)
-to run them.
+The tests in `tests/` come at two levels. Those in `tests/component/` cover the
+port alone — critical-section nesting and exclusion, tick delivery, restart and
+shutdown, idle waiting, and the timebase — and build their own copy of the port
+with the timebase enabled. Those in `tests/integration/` run the scheduler on
+this port, with a generated schedule, so real ticks dispatch real tasks. See
+[TESTING.md](../../../TESTING.md) to run them.

@@ -3,8 +3,8 @@
 ## Setup
 
 Development needs a C compiler and Python 3.10 or later; the
-[static checks](TESTING.md#static-checks) also need the Arm GNU toolchain and
-Cppcheck, and the [target tests](TESTING.md#target-tests) the Arm GNU toolchain,
+[build checks](TESTING.md#build-checks) also need the Arm GNU toolchain and
+Cppcheck, and the [tests on a target](TESTING.md#on-a-target) the Arm GNU toolchain,
 its C library, newlib, and QEMU. Set up either with the container image
 or natively.
 
@@ -38,7 +38,7 @@ same way locally as it does there. Build Zule with the test port and run its
 tests:
 
 ```sh
-python tools/build.py zule/tests/unit/host
+python tools/build.py zule/tests/c/host
 ```
 
 [TESTING.md](TESTING.md) describes every kind of test and check, what each

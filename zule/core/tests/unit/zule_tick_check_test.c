@@ -8,6 +8,7 @@
 #include "zule.h"
 #include "zule_schedule_definition.h"
 #include "zule_scheduler.h"
+#include "zule_test_cases.h"
 #include "zule_test_port.h"
 #include "zule_tick_tracker.h"
 
@@ -111,7 +112,7 @@ static void check_init(zule_result_t expected, uint32_t time_hz) {
     assert(zule_scheduler_init(NULL, 0U) == expected);
 }
 
-static void test_init_limits(void) {
+static void init_limits(void) {
     use_default_schedule();
     check_init(ZULE_RESULT_OK, 1000000U);
     check_init(ZULE_RESULT_INVALID_CONFIG, 0U);
@@ -161,7 +162,7 @@ static void test_init_limits(void) {
 }
 
 /* The signed form of a deviation, including the edges of the int32_t range. */
-static void test_deviation_signed(void) {
+static void deviation_signed(void) {
     assert(zule_tick_deviation_signed((zule_tick_deviation_t){0U, false}) == 0);
     assert(zule_tick_deviation_signed((zule_tick_deviation_t){5U, false}) == -5);
     assert(zule_tick_deviation_signed((zule_tick_deviation_t){7U, true}) == 7);
@@ -170,12 +171,9 @@ static void test_deviation_signed(void) {
     assert(zule_tick_deviation_signed((zule_tick_deviation_t){0x80000000U, false}) == INT32_MIN);
 }
 
-int main(void) {
-    test_deviation_signed();
-    test_init_limits();
-
-    /* Deviations up to the tolerance, early or late, are accepted. The first tick
-     * is the reference. */
+/* Deviations up to the tolerance, early or late, are accepted. The first tick
+ * is the reference. */
+static void within_tolerance(void) {
     use_default_schedule();
     start();
     tick_at(1000U, true);
@@ -186,8 +184,10 @@ int main(void) {
     assert(fault_calls == 0U);
     assert(hook_calls == 5U);
     stop();
+}
 
-    /* A late tick. */
+static void late_tick(void) {
+    use_default_schedule();
     start();
     tick_at(1000U, true);
     tick_at(1111U, true);
@@ -196,15 +196,20 @@ int main(void) {
     tick_at(1500U, true); /* Faults latch: no second notification. */
     assert(fault_calls == 1U);
     stop();
+}
 
-    /* An early tick. */
+static void early_tick(void) {
+    use_default_schedule();
     start();
     tick_at(1000U, true);
     tick_at(1089U, true);
     check_fault(-11, 1U, 0U);
     stop();
+}
 
-    /* Slow drift: each interval is close to a slot, but the absolute error grows. */
+/* Slow drift: each interval is close to a slot, but the absolute error grows. */
+static void slow_drift(void) {
+    use_default_schedule();
     start();
     tick_at(1000U, true);
     tick_at(1103U, true);
@@ -214,16 +219,22 @@ int main(void) {
     tick_at(1412U, true);
     check_fault(12, 0U, 1U);
     stop();
+}
 
-    /* A lost tick shows as a deviation of a whole slot. */
+/* A lost tick shows as a deviation of a whole slot. */
+static void lost_tick(void) {
+    use_default_schedule();
     start();
     tick_at(1000U, true);
     tick_at(1100U, true);
     tick_at(1300U, true);
     check_fault(100, 2U, 0U);
     stop();
+}
 
-    /* Expected times wrap with the timebase: late and early across rollover. */
+/* Expected times wrap with the timebase: late and early across rollover. */
+static void timebase_wrap(void) {
+    use_default_schedule();
     start();
     tick_at(4294967196U, true);
     tick_at(5U, true);
@@ -236,8 +247,11 @@ int main(void) {
     tick_at(4294967280U, true);
     check_fault(-65, 1U, 0U);
     stop();
+}
 
-    /* Other faults report the deviation of the tick that detected them. */
+/* Other faults report the deviation of the tick that detected them. */
+static void other_fault_deviation(void) {
+    use_default_schedule();
     start();
     tick_at(1000U, false);
     tick_at(1105U, false);
@@ -246,8 +260,10 @@ int main(void) {
     assert(last_fault.reason == ZULE_RESULT_DISPATCH_MISSED);
     assert(last_fault.tick_deviation_counts == 5);
     stop();
+}
 
-    /* A timing fault before any task has been released names the active window. */
+/* A timing fault before any task has been released names the active window. */
+static void fault_before_release(void) {
     use_schedule(100U, 4U, late_windows, 1U);
     start();
     tick_at(1000U, true);
@@ -255,5 +271,19 @@ int main(void) {
     check_fault(50, 1U, 0U);
     assert(last_fault.window_index == 0U && last_fault.task_id == 0U);
     stop();
-    return 0;
 }
+
+static const zule_test_case_t cases[] = {
+    {"deviation_signed", deviation_signed},
+    {"init_limits", init_limits},
+    {"within_tolerance", within_tolerance},
+    {"late_tick", late_tick},
+    {"early_tick", early_tick},
+    {"slow_drift", slow_drift},
+    {"lost_tick", lost_tick},
+    {"timebase_wrap", timebase_wrap},
+    {"other_fault_deviation", other_fault_deviation},
+    {"fault_before_release", fault_before_release},
+};
+
+ZULE_TEST_CASES_MAIN(cases)

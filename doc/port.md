@@ -10,7 +10,7 @@ by an integrator is owned by the user (see [ownership](architecture.md#ownership
 | --- | --- |
 | [`cortex_m`](../zule/ports/cortex_m/README.md) | Arm Cortex-M (Armv6-M, Armv7-M, and Armv8-M), using SysTick, PRIMASK, and `WFI`. |
 | [`posix`](../zule/ports/posix/README.md) | Native development on POSIX hosts, using a timer thread and a mutex. |
-| [`stub`](../zule/ports/stub/README.md) | Compile check for any target: links but does nothing, for the [static checks](../TESTING.md#static-checks). |
+| [`stub`](../zule/ports/stub/README.md) | Compile check for any target: links but does nothing, for the [build checks](../TESTING.md#build-checks). |
 
 ## Contract
 
@@ -176,6 +176,10 @@ directories adds a test, so an application that adds Zule builds none.
 A project selects the port it tests, except where none is linked: the
 Cortex-M port's host tests compile its sources against fake registers, so they
 select the stub port, which exists only so the library configures.
+
+Within such a project, a test that drives the port contract alone is a component
+test and one that runs the core on the port is an integration test; the POSIX
+port keeps each in a directory of that name.
 
 ### Testing a port
 

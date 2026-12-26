@@ -3,10 +3,10 @@
   "cmakeMinimumRequired": { "major": 3, "minor": 31, "patch": 0 },
   "configurePresets": [
     {
-      "name": "qemu-mps2-an385",
-      "displayName": "Zule's unit tests on QEMU's mps2-an385 (Cortex-M3)",
+      "name": "tests",
+      "displayName": "Zule's C tests on QEMU's mps2-an385 (Cortex-M3)",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/../../../../build/unit-${presetName}",
+      "binaryDir": "${sourceDir}/../../../../build/tests-qemu",
       "toolchainFile": "${sourceDir}/../../../ports/cortex_m/arm-none-eabi.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
@@ -14,11 +14,11 @@
       }
     }
   ],
-  "buildPresets": [{ "name": "qemu-mps2-an385", "configurePreset": "qemu-mps2-an385" }],
+  "buildPresets": [{ "name": "tests", "configurePreset": "tests" }],
   "testPresets": [
     {
-      "name": "qemu-mps2-an385",
-      "configurePreset": "qemu-mps2-an385",
+      "name": "tests",
+      "configurePreset": "tests",
       "output": { "outputOnFailure": true },
       "execution": { "noTestsAction": "error" }
     }

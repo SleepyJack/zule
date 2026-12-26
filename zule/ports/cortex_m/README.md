@@ -74,7 +74,7 @@ that.
 - [`tests/host/`](tests/host) checks the port's C on the host, against fake
   registers and instructions.
 - [`tests/qemu/`](tests/qemu) runs the port on a Cortex-M3 in QEMU.
-- The [static checks](../../../TESTING.md#static-checks) build it for Cortex-M0+
+- The [build checks](../../../TESTING.md#build-checks) build it for Cortex-M0+
   and Cortex-M3, with default and all features, with static analysis.
 
 See [TESTING.md](../../../TESTING.md) for how to run them. QEMU does not show
